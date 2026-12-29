@@ -5,3 +5,5 @@ web-ext-artifacts/
 *.zip
 .amo-upload-uuid
 .web-extension-id
+__pycache__/
+*.pyc

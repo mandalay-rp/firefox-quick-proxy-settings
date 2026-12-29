@@ -9,7 +9,8 @@
     "lint": "web-ext lint",
     "start": "web-ext run --firefox=/usr/bin/firefox",
     "build": "web-ext build --overwrite-dest",
-    "icons": "python3 scripts/generate_icons.py"
+    "icons": "python3 scripts/generate_icons.py",
+    "screenshots": "python3 scripts/capture_store_screenshots.py"
   },
   "webExt": {
     "sourceDir": ".",
@@ -26,6 +27,11 @@
       "tests/**",
       "scripts",
       "scripts/**",
+      "store-assets",
+      "store-assets/**",
+      "__pycache__",
+      "__pycache__/**",
+      "*.pyc",
       "web-ext-artifacts/**",
       "node_modules/**"
     ]
