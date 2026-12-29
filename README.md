@@ -1,162 +1,194 @@
 # quick-proxy-settings
 
-Расширение для Firefox, которое позволяет быстро переключать **встроенные настройки прокси браузера** по заранее созданным профилям — из попапа, страницы настроек или горячей клавишей.
+**English** · [Русский](README.ru.md)
 
-Это не прокси и не VPN: расширение не поднимает соединение, не шифрует трафик и не проверяет доступность прокси. Оно только меняет реальные настройки Firefox через API `browser.proxy.settings` (те же самые, что находятся в «Настройки → Сеть → Параметры соединения»).
+A Firefox extension that quickly switches Firefox's **built-in proxy settings** between predefined profiles — from the toolbar popup, the options page, or a keyboard shortcut.
 
-## Возможности
+This is not a proxy service and not a VPN: the extension does not open connections, route or encrypt traffic by itself, and does not test proxy availability. It only changes Firefox's real settings through the official `browser.proxy.settings` API — the very same settings found in Firefox under Settings → General → Network Settings → Settings…
 
-- Профили с именем, меткой бейджа (1–4 символа) и цветом.
-- Режимы: без прокси, системные настройки, автоопределение (WPAD), ручной HTTP/SOCKS-прокси, PAC-файл по URL.
-- Попап со списком профилей, текущим статусом и кнопкой «Вернуть управление браузеру».
-- Страница управления профилями: создание, редактирование, удаление, изменение порядка.
-- Горячие клавиши:
-  - `Alt+Shift+P` — открыть попап;
-  - `Alt+Shift+S` — переключить на следующий профиль по кругу.
-- Бейдж на иконке расширения показывает метку активного профиля своим цветом.
-- Уведомление и бейдж `!`, если не выдан доступ к приватным окнам или возникла ошибка.
-- Русская и английская локализация (`default_locale: "ru"`).
+## Compatibility
 
-## Ограничения платформы Firefox
+- Desktop Firefox **142.0 or newer** (`strict_min_version: "142.0"` in `manifest.json`; developed and tested on Firefox ESR 153.8.0).
+- Firefox for Android does not support `browser.proxy.settings`, so the extension is intended for desktop Firefox only.
 
-- Пока расширение управляет прокси, Firefox считает его контролирующим (`controlled_by_this_extension`). Другое расширение прокси в этот момент применить настройки не сможет — в интерфейсе появится предупреждение о конфликте.
-- Кнопка «Вернуть управление браузеру» вызывает `browser.proxy.settings.clear()`. Firefox снимает захват и возвращает настройки прокси, которые были у пользователя до того, как расширение начало управлять ими.
-- Firefox разрешает менять встроенные настройки прокси только расширению с доступом к приватным окнам (разрешение «Запуск в приватных окнах»). Без него браузер отклоняет изменение — расширение показывает онбординг и не трогает настройки прокси.
-- При установке профиль не применяется: `activeProfileId` пуст, настройки прокси остаются такими, какими были. При следующем запуске профиль переприменяется, только если расширение всё ещё управляет прокси.
-- Доступность прокси, PAC-файла и WPAD активно не проверяется.
-- `browser.proxy.onError` используется для уведомления об ошибках прокси (ошибка из события сохраняется в `lastError`, показывается бейдж `!` и уведомление). В текущих версиях Firefox ошибки загрузки PAC-файла через `proxy.settings` движок не передаёт в `proxy.onError` (пишет в консоль браузера, трафик идёт напрямую); обработчик при этом остаётся корректным для событий `proxy-error`.
-- На Android `browser.proxy.settings` не поддерживается — расширение рассчитано на десктопный Firefox (минимум 142.0).
+## Features
 
-## Установка для разработки
+- Profiles with a name (up to 60 characters), a badge label (1–4 characters) and a color (`#rrggbb`).
+- Five proxy modes: no proxy (direct), system proxy settings, auto-detect (WPAD), manual HTTP/SOCKS proxy, and a PAC file from an HTTP(S) URL.
+- Popup with the profile list, current status, a checkmark on the active profile, a Settings button and a "Return control to browser" button.
+- Options page to create, edit, delete and reorder profiles.
+- Keyboard shortcuts:
+  - `Alt+Shift+P` — open the popup;
+  - `Alt+Shift+S` — cycle to the next profile.
+- Toolbar badge showing the active profile's label in its color (text color is black or white, chosen for contrast).
+- Notification and `!` badge when private-window access is missing, there is a control conflict, or an error occurs.
+- English and Russian localization: the interface language is chosen automatically from Firefox's display language (`default_locale: "ru"` in the manifest is the fallback locale).
 
-Требования: Node.js 20+ (проверено на 24.24.0), `web-ext` 10+, Firefox 142+ (проверено на Firefox ESR 153.8.0).
+## Firefox platform constraints and control behavior
 
-Если `node`, `npm` или `web-ext` не находятся командной строкой (`command not found`):
+- While the extension manages the proxy, Firefox treats it as the controller (`controlled_by_this_extension`). Another proxy extension cannot apply its settings at that moment — the UI shows a conflict warning.
+- The "Return control to browser" button calls `browser.proxy.settings.clear()`. Firefox releases the extension's hold and restores the proxy settings the user had before the extension started managing them.
+- Firefox only lets an extension change built-in proxy settings if "Run in Private Windows" is enabled for it, because these network settings are shared between normal and private windows. Without that permission Firefox rejects the change — the extension shows onboarding and leaves proxy settings untouched.
+- Installing or updating the extension never applies a profile automatically: proxy settings stay as they were. On install, if private-window access is missing, the extension only opens the onboarding tab.
+- Behavior on browser startup:
+  - if a profile was active and the extension still controls proxy settings (`controlled_by_this_extension`), the profile simply stays active without rewriting settings;
+  - if a profile was active but control did not survive the restart and Firefox is ready to hand it back (`controllable_by_this_extension` — for example after disabling/re-enabling the extension or revoking and restoring private-window access), the active profile is re-applied; if applying it fails, the active marker is cleared (`activeProfileId: null`);
+  - if proxy settings are already controlled by another extension or by policy (`controlled_by_other_extensions` / `not_controllable`), the extension does not fight for control and clears its active marker;
+  - if no active profile is recorded but the extension still formally holds control (state mismatch), the extension calls `proxy.settings.clear()` and hands control back to Firefox.
+- Tracking external changes: subscribing to `browser.proxy.settings.onChange` (and checking the control level before operations) clears `activeProfileId` whenever proxy settings stop being controlled by the extension — for example when reset manually in Firefox network settings or taken over by another extension. The extension does not try to force control back during a session.
+- Proxy, PAC and WPAD reachability is not actively checked.
+- `browser.proxy.onError` is used to notify about proxy errors that Firefox delivers to extensions (the message is saved to `lastError`, a red `!` badge and a notification are shown). In current Firefox versions, PAC download errors for a PAC applied via `proxy.settings` are not delivered by the engine to `proxy.onError` (Firefox logs them to the browser console and falls back to a direct connection) — this is a Firefox platform limitation, so the extension may not show a notification when a PAC file cannot be fetched.
+- Firefox's built-in proxy settings do not let extensions pass a username and password directly in the proxy parameters via `proxy.settings` — Firefox takes credentials from its password manager (see the `autoLogin` flag).
+
+## Development setup
+
+Requirements: Node.js 20+ (tested on 24.24.0), `web-ext` 10+, Firefox 142+ (tested on Firefox ESR 153.8.0).
+
+If `node`, `npm` or `web-ext` are not found on the command line (`command not found`):
 
 ```bash
-# установить web-ext глобально в пользовательский префикс (без sudo)
+# install web-ext globally into a user prefix (no sudo)
 npm install --global --prefix "$HOME/.local" web-ext
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-Либо запускать `web-ext` через `npx` без глобальной установки: `npx web-ext@10 sign ...`.
+Or run `web-ext` via `npx` without global installation: `npx web-ext@10 sign ...`.
 
 ```bash
-# запустить Firefox с временно установленным расширением
-npm run start
-# или напрямую
+# launch Firefox with the extension loaded temporarily (npm start script)
+npm start
+# or directly
 web-ext run --firefox=/usr/bin/firefox
 ```
 
-Другой способ: открыть `about:debugging#/runtime/this-firefox`, нажать «Загрузить временное дополнение…» и выбрать `manifest.json` в корне репозитория. Временное дополнение удаляется при перезапуске браузера.
+Another option: open `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on…" and select `manifest.json` in the repository root. A temporary add-on is removed when the browser restarts.
 
-## Первый запуск: доступ к приватным окнам
+## First run: private window access
 
-После установки, если у расширения ещё нет доступа к приватным окнам, автоматически откроется страница онбординга:
+After installation, if the extension does not yet have private-window access, an onboarding page opens automatically:
 
-1. Нажать «Открыть about:addons» (или перейти в `about:addons` вручную).
-2. Найти `quick-proxy-settings` и открыть вкладку «Подробности».
-3. В разделе «Запуск в приватных окнах» выбрать «Разрешить».
-4. Вернуться на страницу онбординга и нажать «Проверить снова» (или просто открыть попап).
+1. Click "Open about:addons" (or go to `about:addons` manually).
+2. Find `quick-proxy-settings` and open the "Details" tab.
+3. Under "Run in Private Windows", choose "Allow".
+4. Go back to the onboarding page and click "Check again" (or simply open the popup).
 
-Пока разрешение не выдано, кнопки применения профилей вернут ошибку `no-private-access`, а на иконке появится `!`.
+Until permission is granted, trying to apply a profile returns the `no-private-access` error, a red `!` appears on the toolbar icon, and both the popup and the options page let you open the access setup.
 
-## Использование
+## Usage
 
-### Попап
+### Popup
 
-- Клик по строке профиля применяет его; повторный клик по активному профилю переприменяет настройки.
-- Активный профиль помечается галочкой.
-- Кнопка «Вернуть управление браузеру» снимает настройки расширения и возвращает управление Firefox.
-- Кнопка «Настройки» открывает страницу управления профилями.
+- Clicking a profile row applies it; clicking the already active profile re-applies its settings (for a PAC profile re-applying runs `clear()` + `set()` so that Firefox actually reloads the PAC file).
+- The active profile is marked with a checkmark and a blue outline.
+- The "Return control to browser" button clears the extension's settings and returns control to Firefox (enabled only while the extension controls the proxy).
+- The "Settings" button opens the profile management page.
 
-### Горячие клавиши
+### Keyboard shortcuts
 
-- `Alt+Shift+P` — попап.
-- `Alt+Shift+S` — следующий профиль по кругу (если ни один не активен, применяется первый в списке).
-- Изменить сочетания можно в `about:addons` → шестерёнка → «Управление сочетаниями клавиш расширений».
+- `Alt+Shift+P` — open the popup.
+- `Alt+Shift+S` — next profile in a cycle; if no profile is active (or its ID is not in the list), the first profile in the list is applied.
+- Change shortcuts in `about:addons` → gear icon → "Manage Extension Shortcuts".
 
-### Страница настроек
+### Options page
 
-- Список профилей с меткой, названием, кратким описанием настроек и кнопками `↑`, `↓`, «Изменить», «Удалить».
-- Порядок профилей определяет порядок перебора горячей клавишей `Alt+Shift+S`.
-- При редактировании активного профиля новые настройки применяются сразу.
-- При удалении активного профиля расширение переключается на профиль «Без прокси» (или на первый оставшийся). Последний профиль удалить нельзя.
+- Profile list with badge label, name, short summary of settings, an "active" tag on the current one, and `↑`, `↓`, "Edit" and "Delete" buttons.
+- The order of profiles defines the cycling order for `Alt+Shift+S`.
+- Saving edits to the active profile applies the new settings immediately.
+- Deleting the active profile applies the built-in initial direct-connection profile ("No proxy", created on first run) if it is still in the list, and otherwise the first remaining profile. The last remaining profile cannot be deleted.
+- The options page also has a button opening the "Private window access" onboarding page.
 
-### Бейдж и статусы
+### Badge and statuses
 
-Приоритет отображения бейджа:
+Badge priority:
 
-1. `!` янтарного цвета — прокси управляет другое расширение или политика (`conflict` / `not_controllable`).
-2. `!` красного цвета — ошибка (`no-private-access`, `pac-error`, `set-failed`).
-3. Метка активного профиля на цвете профиля — расширение управляет прокси.
-4. Пусто — управление у браузера, профиль не активен.
+1. Amber `!` — proxy settings are controlled by another extension or by policy (`controlled_by_other_extensions` / `not_controllable`).
+2. Red `!` — an error (`no-private-access`, `pac-error`, `set-failed`).
+3. Active profile's badge label on its color — the extension controls the proxy.
+4. Empty — Firefox manages the proxy, no active profile applied.
 
-## Профили и проверка значений
+The icon tooltip (title) shows the active profile's name or the reason for the current status/error.
 
-Поддерживаются режимы:
+Notifications are shown without in-notification buttons (`notifications.onButtonClicked` is not implemented in Firefox): clicking a notification opens the onboarding page (if private-window access is missing) or the profile options page (if access is granted).
 
-- **Без прокси** (`none`) — прямое подключение.
-- **Системные настройки** (`system`).
-- **Автоопределение (WPAD)** (`autoDetect`).
-- **Ручная настройка** (`manual`) — HTTP- и/или SOCKS-прокси:
-  - адреса в формате `host:port` (IPv6 — в квадратных скобках: `[::1]:1080`), схемы `http://`/`socks5://` не принимаются;
-  - порт 1–65535;
-  - «Также использовать для HTTPS» дублирует HTTP-прокси для SSL;
-  - SOCKS v4/v5; для v4 проксирование DNS принудительно отключается;
-  - список исключений («Не использовать прокси для») нормализуется через запятую;
-  - «Не запрашивать аутентификацию, если пароль сохранён» (`autoLogin`).
-- **URL автоматической настройки (PAC)** (`autoConfig`) — только `http://` или `https://`.
+## Profiles and value validation
 
-Общие правила: название — до 60 символов, метка — 1–4 непробельных символа, цвет — `#rrggbb`. Повторное применение активного PAC-профиля заново загружает PAC-файл.
+On first run, three gray (`#808080`) starter profiles are created automatically in storage — "No proxy" (badge `OFF`, mode `none`), "System" (`SYS`, mode `system`) and "Auto-detect (WPAD)" (`WPD`, mode `autoDetect`) — with none of them applied (`activeProfileId: null`). These profiles can be edited, reordered and deleted like any others.
 
-## Хранение данных
+Supported modes:
 
-Все данные хранятся локально в `browser.storage.local` (`state`, `lastError`). Расширение не собирает и не отправляет данные, не запрашивает доступ к сайтам и не имеет внешних сетевых запросов.
+- **No proxy** (`none`) — direct connection. The extension keeps control of `proxy.settings` for the selected `none` value until you return control to the browser.
+- **Use system proxy settings** (`system`).
+- **Auto-detect (WPAD)** (`autoDetect`).
+- **Manual proxy configuration** (`manual`) — HTTP and/or SOCKS proxy (at least one of `http` or `socks` must be filled in):
+  - addresses in `host:port` format (IPv6 in square brackets: `[::1]:1080`), `http://`/`socks5://` schemes are not accepted;
+  - port 1–65535;
+  - "Also use this proxy for HTTPS" (`httpProxyAll`) reuses the HTTP proxy for SSL (saved only when an HTTP proxy is set);
+  - SOCKS v4/v5 (`socksVersion`); for v4, DNS proxying is forcibly disabled;
+  - "Proxy DNS through SOCKS (v5)" (`proxyDNS`);
+  - exclusion list ("No proxy for", `passthrough`) normalized into a comma-separated list (commas and line breaks are accepted as input separators);
+  - "Do not prompt for authentication if the password is saved" (`autoLogin`).
+- **Automatic proxy configuration URL (PAC)** (`autoConfig`) — `http://` or `https://` only (a non-empty valid URL with one of these schemes); also stores the `autoLogin` flag.
 
-## Разработка
+Simple modes (`none`, `system`, `autoDetect`) are normalized on save and store only their `proxyType` (without leftover manual-mode fields).
+
+General rules: name — non-empty, up to 60 characters; badge label — 1–4 non-whitespace characters; color — `#rrggbb`. Re-applying an active PAC profile reloads the PAC file. All state-changing operations run sequentially (serialized in the background script) to prevent race conditions during rapid switching.
+
+## Data storage and privacy
+
+- All data is stored locally in `browser.storage.local` under two keys: `state` (profiles, `activeProfileId`, `schemaVersion`) and `lastError` (last error).
+- The manifest declares `data_collection_permissions.required: ["none"]` — the extension collects and sends no user data or telemetry.
+- The extension requests no access to websites (`host_permissions` is absent) and makes no external network requests itself. The only network request related to its work is performed by Firefox itself when downloading the PAC file from the URL you entered in a PAC profile.
+- Requested permissions: `proxy` (read and change proxy settings), `storage` (store profiles locally) and `notifications` (notify about errors and missing private-window access). Permission to run in private windows is granted manually by the user in `about:addons`.
+
+## Development
 
 ```bash
-npm test          # unit-тесты модели и локалей (node --test)
+npm start         # launch Firefox with the temporary extension (web-ext run --firefox=/usr/bin/firefox)
+npm test          # unit tests for the model and locales (node --test tests/*.test.mjs)
 npm run lint      # web-ext lint
 npm run build     # web-ext build --overwrite-dest → web-ext-artifacts/
-npm run icons     # перегенерировать иконки (чистый Python, без зависимостей)
-npm run screenshots  # переснять скриншоты для страницы AMO (RU → store-assets/, EN → store-assets/en/)
+npm run icons     # regenerate icons (pure Python, no dependencies)
+npm run screenshots  # recapture AMO store screenshots (RU → store-assets/, EN → store-assets/en/)
 ```
 
-Структура репозитория:
+Repository layout:
 
 ```
-manifest.json                 MV3-манифест расширения
-background.js                 фоновая логика: применение/сброс, профили, события
-lib/constants.js              константы и ID профилей по умолчанию
-lib/model.js                  чистая модель: валидация, нормализация, CRUD, цикл профилей
-lib/store.js                  загрузка/сохранение состояния (storage.local)
-lib/i18n.js                   локализация страниц по data-i18n*-атрибутам
-lib/summary.js                краткое описание настроек профиля
-lib/status-ui.js              баннеры статуса для UI
-_locales/{ru,en}/messages.json строки интерфейса
-styles/common.css             общие стили
-popup/                        попап
-options/                      страница управления профилями
-onboarding/                   онбординг для доступа к приватным окнам
-icons/                        иконки 16/32/48/96 px
-scripts/generate_icons.py     генератор иконок (stdlib Python)
-scripts/capture_store_screenshots.py  скриншоты UI для AMO через Marionette (stdlib Python)
-store-assets/                 скриншоты для витрины AMO (1280×800 PNG, в zip не входят)
-tests/                        unit-тесты (node:test)
+manifest.json                 MV3 extension manifest (strict_min_version 142.0, default_locale ru)
+background.js                 background logic: apply/clear, control tracking, profiles, events
+lib/constants.js              constants, storage keys and default profile IDs
+lib/model.js                  pure model: validation, normalization, CRUD, profile cycling
+lib/store.js                  loading/saving state (storage.local)
+lib/i18n.js                   page localization via data-i18n* attributes
+lib/summary.js                short summary of profile settings
+lib/status-ui.js              status banners for the UI
+_locales/{ru,en}/messages.json UI strings (ru and en)
+styles/common.css             shared styles (light and dark themes via prefers-color-scheme)
+popup/                        popup (index.html, popup.css, popup.js)
+options/                      profile management page (index.html, options.css, options.js)
+onboarding/                   private-window access onboarding (index.html, onboarding.css, onboarding.js)
+icons/                        icons 16/32/48/96 px
+scripts/generate_icons.py     icon generator (stdlib Python)
+scripts/capture_store_screenshots.py  UI screenshots for AMO via Marionette (stdlib Python)
+store-assets/                 AMO listing assets: 1280×800 PNG screenshots (RU and en/), captions.*.txt and description.en.txt
+tests/                        unit tests for model and locales (node:test)
+package.json                  npm scripts and web-ext settings (webExt.ignoreFiles)
+README.md                     this English README (default version)
+README.ru.md                  Russian version of this README
 ```
 
-## Сборка и подпись для AMO
+## Building and signing for AMO
 
-Сборка архива:
+Build the archive:
 
 ```bash
 npm run build
 # → web-ext-artifacts/quick-proxy-settings-0.1.1.zip
 ```
 
-Для постоянной установки в обычном Firefox (и для самораспространения) расширение нужно подписать в Mozilla Add-ons. Ключи API берутся в личном кабинете AMO (`https://addons.mozilla.org/developers/` → API Keys). Подпись выполняет владелец ключей:
+The file name comes from `manifest.json` (`version`). The archive contains only the files needed to run the extension (code, styles, icons, `_locales`, `manifest.json`): `README*.md`, `tests/`, `scripts/`, `store-assets/`, `package.json` and `web-ext-artifacts/` are excluded via `webExt.ignoreFiles` in `package.json`.
+
+For permanent installation in regular Firefox (and for self-distribution) the extension must be signed by Mozilla Add-ons. API keys are created in the AMO developer dashboard (`https://addons.mozilla.org/developers/` → API Keys). Signing is done by the owner of the keys:
 
 ```bash
 export WEB_EXT_API_KEY="user:XXXXX:YYYYY"
@@ -164,45 +196,49 @@ export WEB_EXT_API_SECRET="..."
 web-ext sign --source-dir . --channel unlisted
 ```
 
-или с явными флагами:
+or with explicit flags:
 
 ```bash
 web-ext sign --source-dir . --channel unlisted \
   --api-key "user:XXXXX:YYYYY" --api-secret "..."
 ```
 
-Если `web-ext` не установлен в PATH, используйте `npx web-ext@10 sign ...` вместо `web-ext sign ...` (остальные флаги те же).
+If `web-ext` is not in PATH, use `npx web-ext@10 sign ...` instead of `web-ext sign ...` (the remaining flags are the same).
 
-- `--channel unlisted` — самоподписанное (unlisted) дополнение: оно не публикуется в каталоге AMO, но получает подпись и устанавливается в обычный Firefox.
-- Готовый `.xpi` появится в `web-ext-artifacts/`; установить его можно перетаскиванием в окно Firefox или через `about:addons` → шестерёнка → «Установить дополнение из файла…».
-- Перед подписью полезно выполнить `web-ext lint --source-dir .`: сейчас там 0 ошибок, 0 предупреждений и 0 замечаний.
+- `--channel unlisted` — self-signed (unlisted) add-on: it is not published in the AMO catalog, but gets signed and installs in regular Firefox.
+- The resulting `.xpi` appears in `web-ext-artifacts/` (path comes from `webExt.artifactsDir`); install it by dragging it into a Firefox window or via `about:addons` → gear icon → "Install Add-on From File…".
+- Before signing, it is useful to run `web-ext lint --source-dir .` (or `npm run lint`): currently it reports 0 errors, 0 warnings and 0 notices.
 
-### Публичная публикация в каталоге AMO (`listed`)
+### Public AMO catalog listing (`listed`)
 
-Чтобы дополнение появилось в поиске AMO и устанавливалось кнопкой со страницы описания, загружайте архив `web-ext-artifacts/quick-proxy-settings-<версия>.zip` через сайт AMO:
+For the add-on to appear in AMO search and be installable with a button from its listing page, upload the `web-ext-artifacts/quick-proxy-settings-<version>.zip` archive through the AMO website:
 
-1. Откройте [Developer Hub → Мои дополнения](https://addons.mozilla.org/developers/addons) → `quick-proxy-settings` → **«Управление статусом и версиями»** → **«Загрузить новую версию»**.
-2. На шаге «Как вы хотите распространять это дополнение?» нажмите **«Изменить»** и выберите **«На этом сайте»** (публичный канал). По умолчанию там выбрано самостоятельное распространение (`unlisted`).
-3. Загрузите zip, заполните листинг (краткое и полное описание, категорию, лицензию) и отправьте на проверку.
+1. Open [Developer Hub → My Add-ons](https://addons.mozilla.org/developers/addons) → `quick-proxy-settings` → **Manage Status & Versions** → **Upload a New Version**.
+2. On the "How would you like your add-on to be distributed?" step, click **Change** and choose **On this site** (public channel). Self-distributed (`unlisted`) is selected by default there.
+3. Upload the zip, fill in the listing (summary and full description, category, license) and submit it for review.
 
-Первая публичная версия проходит модерацию (от нескольких часов до нескольких дней). Перевести уже загруженную версию из `unlisted` в `listed` нельзя — всегда нужна новая версия с бо́льшим номером. Существующие установленные копии расширения продолжают получать обновления автоматически.
+The first public version goes through review (from a few hours to several days). An already uploaded version cannot be converted from `unlisted` to `listed` — a new version with a higher version number is always required. Existing installed copies of the extension continue to receive updates automatically.
 
-#### Скриншоты для страницы дополнения
+A ready-made English full description for the Full description field (plain text without Markdown, explaining permissions and limitations) is stored in `store-assets/description.en.txt`.
 
-Готовые кадры лежат в `store-assets/` (русский интерфейс, основной комплект — AMO использует один набор картинок для всех локалей) и `store-assets/en/` (английский интерфейс). Все файлы — PNG ровно `1280×800`, без вшитых в картинку подписей:
+#### Screenshots for the add-on page
 
-| Файл | Что на кадре |
+Ready-made frames are in `store-assets/` (Russian UI — main set, since AMO uses one set of images for all locales) and `store-assets/en/` (English UI). All files are PNGs of exactly `1280×800`, with no text captions baked into the image:
+
+| File | What it shows |
 | --- | --- |
-| `01-popup.png` | Попап с цветными бейджами, активным профилем и кнопкой возврата управления браузеру |
-| `02-options-profiles.png` | Страница настроек со списком из 5 профилей разных режимов |
-| `03-edit-profile.png` | Форма редактирования ручного HTTP/SOCKS-профиля |
-| `04-onboarding.png` | Экран первоначальной настройки — доступ к приватным окнам |
+| `01-popup.png` | Popup with colored badges, an active profile and the return-control button |
+| `02-options-profiles.png` | Options page with a list of 5 profiles covering different modes |
+| `03-edit-profile.png` | Edit form of a manual HTTP/SOCKS profile |
+| `04-onboarding.png` | First-run screen — private window access |
 
-Переснять скриншоты можно скриптом на чистом Python (stdlib, без `selenium` и Pillow). Скрипт поднимает изолированный временный профиль Firefox в headless-режиме, временно устанавливает расширение из корня репозитория, выдаёт ему право работы в приватных окнах, реально применяет один из профилей (через `browser.proxy.settings`) и снимает интерфейс, проверяя размер, центрирование, отсутствие обрезанных строк и непереведённых ключей локализации. Настройки прокси основного профиля пользователя не затрагиваются:
+Screenshots can be recaptured with a pure Python script (stdlib only, no `selenium` or Pillow). The script launches an isolated temporary headless Firefox profile, temporarily installs the extension from the repository root, grants it private-window access, really applies one of the profiles (via `browser.proxy.settings`) and captures the UI, checking dimensions, centering, absence of clipped strings, UI language and untranslated locale keys. Your main Firefox profile's proxy settings are not touched, and the temporary Firefox profile is deleted after capture:
 
 ```bash
 npm run screenshots                                    # RU → store-assets/
 python3 scripts/capture_store_screenshots.py --lang en  # EN → store-assets/en/
 ```
 
-Для загрузки на AMO откройте `https://addons.mozilla.org/developers/addon/quick-proxy-settings/edit` (раздел **«Изображения»** → **«Изменить»** → **«Загрузить скриншот»**). Картинки общие для всех языков листинга, а подписи (captions) к ним задаются отдельно для каждого языка через переключатель локали. Готовые подписи лежат в `store-assets/captions.ru.txt` (для русского языка листинга) и `store-assets/captions.en.txt` (для английского): по 4 строки, в порядке файлов `01` → `04` (строка N вставляется в подпись N-го по порядку загруженного скриншота). Полное описание листинга на английском (plain text без Markdown, готовое для поля Full description) лежит в `store-assets/description.en.txt`. Блок скриншотов появляется у листинга после загрузки `listed`-версии. Папка `store-assets/` исключена из собираемого расширения через `webExt.ignoreFiles`.
+For the `ru` locale, the Russian Firefox language pack must be installed on the system (for `en`, the built-in `en-US` locale is used); if the browser UI language does not match `--lang`, the script stops with an error rather than saving frames in an unexpected language.
+
+To upload them on AMO, open `https://addons.mozilla.org/developers/addon/quick-proxy-settings/edit` (section **Images** / Graphic assets → **Edit** → **Upload screenshot**). Images are shared across all listing languages, while captions for them are set separately per language via the locale switcher. Ready-made captions are in `store-assets/captions.ru.txt` (for the Russian listing language) and `store-assets/captions.en.txt` (for English): 4 lines each, in the order of files `01` → `04` (line N goes into the caption of the N-th uploaded screenshot). The screenshots section appears on the listing after uploading a `listed` version.

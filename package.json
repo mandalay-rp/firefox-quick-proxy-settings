@@ -19,6 +19,7 @@
       ".git/**",
       ".gitignore",
       "README.md",
+      "README.ru.md",
       "package.json",
       ".amo-upload-uuid",
       ".web-extension-id",
