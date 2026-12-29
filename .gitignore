@@ -3,3 +3,5 @@ web-ext-artifacts/
 .env
 *.xpi
 *.zip
+.amo-upload-uuid
+.web-extension-id
