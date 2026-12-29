@@ -6,6 +6,24 @@ A Firefox extension that quickly switches Firefox's **built-in proxy settings** 
 
 This is not a proxy service and not a VPN: the extension does not open connections, route or encrypt traffic by itself, and does not test proxy availability. It only changes Firefox's real settings through the official `browser.proxy.settings` API — the very same settings found in Firefox under Settings → General → Network Settings → Settings…
 
+## Screenshots
+
+**Popup — switch profiles in one click, see the status or return control to the browser**
+
+![Extension popup with a list of colored profiles and an active profile](store-assets/en/01-popup.png)
+
+**Options page — profile list across different modes in the keyboard cycling order**
+
+![Options page with a list of five profiles covering different proxy modes](store-assets/en/02-options-profiles.png)
+
+**Editing a profile — manual HTTP/SOCKS proxy, badge, color and exclusions**
+
+![Edit form of a manual HTTP/SOCKS profile](store-assets/en/03-edit-profile.png)
+
+**First run — clear instructions for granting private window access**
+
+![Onboarding page explaining private window access](store-assets/en/04-onboarding.png)
+
 ## Compatibility
 
 - Desktop Firefox **142.0 or newer** (`strict_min_version: "142.0"` in `manifest.json`; developed and tested on Firefox ESR 153.8.0).
