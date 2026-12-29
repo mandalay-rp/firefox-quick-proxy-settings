@@ -1,0 +1,52 @@
+quick-proxy-settings lets you switch Firefox's built-in proxy settings between your own named profiles in one click from the toolbar popup or with a keyboard shortcut.
+
+This is not a proxy service and not a VPN. The extension does not create connections, route traffic or encrypt it by itself. It only changes Firefox's real proxy configuration (Settings → General → Network Settings → Settings…) through the browser's official proxy.settings API — the very same settings you can edit by hand in Firefox.
+
+First run: private windows permission
+
+Firefox only allows an extension to change built-in proxy settings when "Run in Private Windows" is enabled for it, because network settings are shared between normal and private windows.
+
+Installing quick-proxy-settings never changes your proxy settings and never activates a profile by itself. If the permission is missing, a built-in setup page opens with step-by-step instructions and a "Check again" button:
+1. Open about:addons and select quick-proxy-settings (open the Details tab).
+2. Under "Run in Private Windows", choose Allow.
+3. Return to the setup page and click "Check again" (or simply open the popup).
+
+Features
+
+- Profiles with a name, a custom badge label (1–4 characters) and a color. The toolbar icon badge shows the active profile's label in its color, so you can tell at a glance which profile is on.
+- Five proxy modes matching Firefox's own connection options:
+  - No proxy (direct connection)
+  - Use system proxy settings
+  - Auto-detect (WPAD)
+  - Manual proxy configuration: HTTP proxy and/or SOCKS v4/v5, optional "Also use this proxy for HTTPS", "Proxy DNS through SOCKS (v5)", a "No proxy for" exclusion list, and "Do not prompt for authentication if the password is saved"
+  - Automatic proxy configuration URL (PAC) via http:// or https:// — clicking an already active PAC profile reloads the PAC file so you can apply updated rules right away
+- Popup with one-click switching, a status line, a checkmark next to the active profile, a Settings button and a "Return control to browser" button. Returning control releases the extension's hold on proxy settings and restores the proxy configuration Firefox had before the extension took over.
+- Keyboard shortcuts (customizable in about:addons → gear icon → Manage Extension Shortcuts):
+  - Alt+Shift+P — open the popup
+  - Alt+Shift+S — switch to the next profile in your list (or the first profile if none is active)
+- Full options page: create, edit, reorder and delete profiles. Reordering (↑ / ↓) sets the order used by Alt+Shift+S. Editing the active profile applies changes immediately; deleting the active profile switches to the "No proxy" profile (or the first remaining one).
+- Clear status indicators: the active profile's colored badge when this extension manages the proxy, an empty badge when Firefox itself is in control, an amber "!" when another extension or a policy controls proxy settings, and a red "!" with a desktop notification on errors (for example, if private-window permission is missing or applying settings fails).
+- Interface in English and Russian, selected automatically from your Firefox display language.
+
+Restart and conflict behavior
+
+- Your last active profile is remembered across browser restarts. If Firefox kept proxy control with the extension — or allows the extension to take it back — the active profile is re-applied automatically. If another extension or an administrator policy controls proxy settings, quick-proxy-settings does not fight for control and simply shows the conflict status.
+- While quick-proxy-settings manages proxy settings, Firefox considers it the controller, so other proxy extensions cannot change them at the same time. Click "Return control to browser" in the popup whenever you want Firefox (or another extension) to manage them again.
+
+Limitations worth knowing
+
+- Requires desktop Firefox 142.0 or newer. Firefox for Android does not support browser.proxy.settings.
+- Proxy, PAC and WPAD reachability is not actively tested by the extension. Firefox reports PAC download failures from proxy.settings only in the browser console rather than to extension error events; if a PAC file cannot be fetched, Firefox falls back according to its own rules, which can mean connecting directly without a notification from the extension.
+- Proxy addresses are entered as host:port (IPv6 in square brackets, e.g. [::1]:1080), without an http:// or socks5:// prefix. Firefox's built-in settings do not support separate username/password credentials for SOCKS proxies.
+- PAC profiles must use an http:// or https:// URL.
+
+Privacy and permissions
+
+- No data collection and no analytics. Profiles and settings are stored locally on your device in browser.storage.local. Declared Firefox data collection permission: none.
+- No access to websites. The extension requests no host permissions and cannot read or modify any web pages.
+- The extension itself makes no external network requests. Firefox only downloads a PAC file when you configure a PAC profile URL.
+
+Permissions requested and why:
+- proxy — to read and change Firefox's built-in proxy settings.
+- storage — to save your profiles and preferences locally.
+- notifications — to notify you when proxy settings cannot be applied or private-window access is missing.
