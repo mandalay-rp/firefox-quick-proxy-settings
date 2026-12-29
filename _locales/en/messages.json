@@ -1,0 +1,393 @@
+{
+  "extName": {
+    "message": "quick-proxy-settings"
+  },
+  "extDesc": {
+    "message": "Quickly switch Firefox built-in proxy settings with profiles and a keyboard shortcut."
+  },
+  "cmdPopup": {
+    "message": "Open popup"
+  },
+  "cmdNext": {
+    "message": "Next proxy profile"
+  },
+  "defaultProfileDirect": {
+    "message": "No proxy"
+  },
+  "defaultProfileSystem": {
+    "message": "System"
+  },
+  "defaultProfileAutoDetect": {
+    "message": "Auto-detect (WPAD)"
+  },
+  "modeNone": {
+    "message": "No proxy"
+  },
+  "modeAutoDetect": {
+    "message": "Auto-detect (WPAD)"
+  },
+  "modeSystem": {
+    "message": "Use system proxy settings"
+  },
+  "modeManual": {
+    "message": "Manual proxy configuration"
+  },
+  "modeAutoConfig": {
+    "message": "Automatic proxy configuration URL (PAC)"
+  },
+  "summaryNone": {
+    "message": "Direct connection"
+  },
+  "summaryAutoDetect": {
+    "message": "Auto-detect (WPAD)"
+  },
+  "summarySystem": {
+    "message": "System settings"
+  },
+  "summaryHttp": {
+    "message": "HTTP $PROXY$",
+    "placeholders": {
+      "proxy": {
+        "content": "$1",
+        "example": "proxy.local:3128"
+      }
+    }
+  },
+  "summaryHttpAll": {
+    "message": "HTTP $PROXY$ (HTTP+HTTPS)",
+    "placeholders": {
+      "proxy": {
+        "content": "$1",
+        "example": "proxy.local:3128"
+      }
+    }
+  },
+  "summarySocks": {
+    "message": "SOCKS$VERSION$ $PROXY$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "5"
+      },
+      "proxy": {
+        "content": "$2",
+        "example": "127.0.0.1:1080"
+      }
+    }
+  },
+  "summaryPac": {
+    "message": "PAC $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "https://example.com/proxy.pac"
+      }
+    }
+  },
+  "popupReturnControl": {
+    "message": "Return control to browser"
+  },
+  "popupReapplyHint": {
+    "message": "Click to re-apply the profile (reloads PAC)"
+  },
+  "popupConflict": {
+    "message": "Proxy settings are controlled by another extension. Select a profile to try again."
+  },
+  "popupNotControllable": {
+    "message": "Proxy settings are locked by browser policy or an administrator."
+  },
+  "popupNoAccess": {
+    "message": "Allow the extension to run in private windows — otherwise Firefox will not let it change proxy settings."
+  },
+  "popupNoAccessButton": {
+    "message": "Set up access"
+  },
+  "statusActiveProfile": {
+    "message": "Active profile: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Work HTTP"
+      }
+    }
+  },
+  "statusBrowserManaged": {
+    "message": "Proxy settings are managed by the browser"
+  },
+  "statusOtherExtension": {
+    "message": "Proxy settings are controlled by another extension"
+  },
+  "statusLocked": {
+    "message": "Proxy settings are locked"
+  },
+  "error_pac": {
+    "message": "PAC file error or failed to load it."
+  },
+  "error_set": {
+    "message": "Could not change proxy settings."
+  },
+  "error_no_access": {
+    "message": "No access to private windows."
+  },
+  "error_unknown": {
+    "message": "Unknown error."
+  },
+  "badgeConflict": {
+    "message": "proxy settings are controlled by another extension"
+  },
+  "badgeLocked": {
+    "message": "proxy settings are locked"
+  },
+  "notifyErrorTitle": {
+    "message": "Proxy error"
+  },
+  "notifyPacErrorMessage": {
+    "message": "Failed to apply the PAC file: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Failed to load PAC file"
+      }
+    }
+  },
+  "notifySetErrorMessage": {
+    "message": "Failed to apply proxy settings: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Unknown error"
+      }
+    }
+  },
+  "notifyAccessTitle": {
+    "message": "Private window access required"
+  },
+  "notifyAccessMessage": {
+    "message": "To change proxy settings, allow the extension to run in private windows."
+  },
+  "notifyConflictMessage": {
+    "message": "Another extension controls proxy settings."
+  },
+  "notifyLockedMessage": {
+    "message": "Proxy settings are locked by browser policy."
+  },
+  "optionsTitle": {
+    "message": "quick-proxy-settings — proxy profiles"
+  },
+  "optionsSubtitle": {
+    "message": "Profile order defines the order in which the keyboard shortcut cycles through profiles."
+  },
+  "optionsProfilesHeading": {
+    "message": "Profiles"
+  },
+  "optionsAddProfile": {
+    "message": "New profile"
+  },
+  "optionsOrderHint": {
+    "message": "Use ↑ and ↓ to change the order in which the shortcut cycles through profiles."
+  },
+  "optionsEdit": {
+    "message": "Edit"
+  },
+  "optionsDelete": {
+    "message": "Delete"
+  },
+  "optionsMoveUp": {
+    "message": "Move up"
+  },
+  "optionsMoveDown": {
+    "message": "Move down"
+  },
+  "optionsActiveTag": {
+    "message": "active"
+  },
+  "optionsNewProfileTitle": {
+    "message": "New profile"
+  },
+  "optionsEditProfileTitle": {
+    "message": "Edit profile"
+  },
+  "optionsFieldName": {
+    "message": "Name"
+  },
+  "optionsFieldBadge": {
+    "message": "Badge label"
+  },
+  "optionsFieldBadgeHint": {
+    "message": "1–4 characters shown on the extension toolbar badge."
+  },
+  "optionsFieldColor": {
+    "message": "Color"
+  },
+  "optionsFieldMode": {
+    "message": "Proxy mode"
+  },
+  "optionsFieldHttp": {
+    "message": "HTTP proxy"
+  },
+  "optionsFieldHttpPlaceholder": {
+    "message": "host:port, e.g. proxy.local:3128"
+  },
+  "optionsFieldHttpAll": {
+    "message": "Also use this proxy for HTTPS"
+  },
+  "optionsFieldSocks": {
+    "message": "SOCKS proxy"
+  },
+  "optionsFieldSocksPlaceholder": {
+    "message": "host:port, e.g. 127.0.0.1:1080"
+  },
+  "optionsFieldSocksVersion": {
+    "message": "SOCKS version"
+  },
+  "optionsFieldSocksV4": {
+    "message": "SOCKS v4"
+  },
+  "optionsFieldSocksV5": {
+    "message": "SOCKS v5"
+  },
+  "optionsFieldProxyDns": {
+    "message": "Proxy DNS through SOCKS (v5)"
+  },
+  "optionsFieldPassthrough": {
+    "message": "No proxy for"
+  },
+  "optionsFieldPassthroughPlaceholder": {
+    "message": "localhost, 127.0.0.1, .corp.local, <local>"
+  },
+  "optionsPassthroughHint": {
+    "message": "Comma-separated. The browser never proxies localhost, 127.0.0.1 and [::1]."
+  },
+  "optionsFieldPacUrl": {
+    "message": "PAC file URL"
+  },
+  "optionsFieldPacPlaceholder": {
+    "message": "https://example.com/proxy.pac"
+  },
+  "optionsPacHint": {
+    "message": "Re-applying the active profile reloads the PAC file."
+  },
+  "optionsFieldAutoLogin": {
+    "message": "Do not prompt for authentication if the password is saved"
+  },
+  "optionsSocksAuthHint": {
+    "message": "Firefox built-in settings do not support SOCKS with a username and password."
+  },
+  "optionsModeNoneHint": {
+    "message": "Direct connection, no proxy."
+  },
+  "optionsModeAutoDetectHint": {
+    "message": "Automatically detect proxy settings (WPAD)."
+  },
+  "optionsModeSystemHint": {
+    "message": "Use the system's proxy settings."
+  },
+  "optionsModeManualHint": {
+    "message": "Specify HTTP and/or SOCKS proxy manually."
+  },
+  "optionsModeAutoConfigHint": {
+    "message": "Load proxy settings from a PAC file URL."
+  },
+  "optionsSaved": {
+    "message": "Profile saved."
+  },
+  "optionsSavedNotApplied": {
+    "message": "Profile saved, but it could not be applied right now."
+  },
+  "optionsDeleted": {
+    "message": "Profile deleted."
+  },
+  "optionsDeleteConfirm": {
+    "message": "Delete profile “$NAME$”?",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Work HTTP"
+      }
+    }
+  },
+  "optionsErrorCannotDeleteLast": {
+    "message": "The last profile cannot be deleted."
+  },
+  "err_name_required": {
+    "message": "Enter a name."
+  },
+  "err_name_too_long": {
+    "message": "Name is too long (maximum 60 characters)."
+  },
+  "err_badge_required": {
+    "message": "Enter a badge label (1–4 characters)."
+  },
+  "err_badge_invalid": {
+    "message": "Badge label must be 1–4 characters without spaces."
+  },
+  "err_color_invalid": {
+    "message": "Invalid color."
+  },
+  "err_host_port_invalid": {
+    "message": "Use host:port format (port 1–65535)."
+  },
+  "err_pac_url_required": {
+    "message": "Enter the PAC file URL."
+  },
+  "err_pac_url_invalid": {
+    "message": "Enter a valid http(s) URL."
+  },
+  "err_proxy_required": {
+    "message": "Enter an HTTP proxy or a SOCKS proxy."
+  },
+  "err_mode_invalid": {
+    "message": "Unknown proxy mode."
+  },
+  "err_profile_not_found": {
+    "message": "Profile not found. It may have already been deleted."
+  },
+  "err_unknown": {
+    "message": "Could not complete the action."
+  },
+  "onboardingTitle": {
+    "message": "Private window access"
+  },
+  "onboardingIntro": {
+    "message": "Firefox allows an extension to change built-in proxy settings only if it is allowed to run in private windows: these settings are shared by regular and private windows. Without this permission the browser rejects the change."
+  },
+  "onboardingStep1": {
+    "message": "Click “Open about:addons” (or type about:addons in the address bar)."
+  },
+  "onboardingStep2": {
+    "message": "Find quick-proxy-settings and open the “Details” tab."
+  },
+  "onboardingStep3": {
+    "message": "Under “Run in Private Windows”, choose “Allow”."
+  },
+  "onboardingOpenAddons": {
+    "message": "Open about:addons"
+  },
+  "onboardingCheck": {
+    "message": "Check again"
+  },
+  "onboardingOpenFailed": {
+    "message": "Could not open the page automatically. Type about:addons in the address bar."
+  },
+  "onboardingGrantedBanner": {
+    "message": "Access to private windows is allowed."
+  },
+  "onboardingResultGranted": {
+    "message": "Access to private windows is allowed. You can now select profiles in the extension popup."
+  },
+  "onboardingResultDenied": {
+    "message": "No access to private windows yet. Allow it in about:addons and click “Check again”."
+  },
+  "onboardingOpenOptions": {
+    "message": "Open profiles"
+  },
+  "commonSave": {
+    "message": "Save"
+  },
+  "commonCancel": {
+    "message": "Cancel"
+  },
+  "commonSettings": {
+    "message": "Settings"
+  }
+}

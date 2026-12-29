@@ -1,0 +1,32 @@
+{
+  "name": "quick-proxy-settings",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Firefox extension: quickly switch built-in proxy settings with profiles and a keyboard shortcut.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "lint": "web-ext lint",
+    "start": "web-ext run --firefox=/usr/bin/firefox",
+    "build": "web-ext build --overwrite-dest",
+    "icons": "python3 scripts/generate_icons.py"
+  },
+  "webExt": {
+    "sourceDir": ".",
+    "artifactsDir": "web-ext-artifacts",
+    "ignoreFiles": [
+      ".git/**",
+      ".gitignore",
+      "README.md",
+      "firefox_proxy_quick_settings.md",
+      "package.json",
+      "package-lock.json",
+      "tests",
+      "tests/**",
+      "scripts",
+      "scripts/**",
+      "web-ext-artifacts/**",
+      "node_modules/**"
+    ]
+  }
+}

@@ -1,0 +1,393 @@
+{
+  "extName": {
+    "message": "quick-proxy-settings"
+  },
+  "extDesc": {
+    "message": "Быстрое переключение встроенных настроек прокси Firefox: профили и горячая клавиша."
+  },
+  "cmdPopup": {
+    "message": "Открыть попап"
+  },
+  "cmdNext": {
+    "message": "Следующий профиль прокси"
+  },
+  "defaultProfileDirect": {
+    "message": "Без прокси"
+  },
+  "defaultProfileSystem": {
+    "message": "Системный"
+  },
+  "defaultProfileAutoDetect": {
+    "message": "Автоопределение (WPAD)"
+  },
+  "modeNone": {
+    "message": "Без прокси"
+  },
+  "modeAutoDetect": {
+    "message": "Автоопределение (WPAD)"
+  },
+  "modeSystem": {
+    "message": "Настройки прокси системы"
+  },
+  "modeManual": {
+    "message": "Ручная настройка"
+  },
+  "modeAutoConfig": {
+    "message": "URL автоматической настройки (PAC)"
+  },
+  "summaryNone": {
+    "message": "Напрямую"
+  },
+  "summaryAutoDetect": {
+    "message": "Автоопределение (WPAD)"
+  },
+  "summarySystem": {
+    "message": "Системные настройки"
+  },
+  "summaryHttp": {
+    "message": "HTTP $PROXY$",
+    "placeholders": {
+      "proxy": {
+        "content": "$1",
+        "example": "proxy.local:3128"
+      }
+    }
+  },
+  "summaryHttpAll": {
+    "message": "HTTP $PROXY$ (HTTP+HTTPS)",
+    "placeholders": {
+      "proxy": {
+        "content": "$1",
+        "example": "proxy.local:3128"
+      }
+    }
+  },
+  "summarySocks": {
+    "message": "SOCKS$VERSION$ $PROXY$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "5"
+      },
+      "proxy": {
+        "content": "$2",
+        "example": "127.0.0.1:1080"
+      }
+    }
+  },
+  "summaryPac": {
+    "message": "PAC $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "https://example.com/proxy.pac"
+      }
+    }
+  },
+  "popupReturnControl": {
+    "message": "Вернуть управление браузеру"
+  },
+  "popupReapplyHint": {
+    "message": "Нажмите, чтобы применить профиль заново (обновит PAC)"
+  },
+  "popupConflict": {
+    "message": "Прокси-настройками управляет другое расширение. Выберите профиль, чтобы попробовать снова."
+  },
+  "popupNotControllable": {
+    "message": "Настройки прокси заблокированы политикой браузера или администратором."
+  },
+  "popupNoAccess": {
+    "message": "Разрешите расширению работу в приватных окнах — без этого Firefox не даст менять настройки прокси."
+  },
+  "popupNoAccessButton": {
+    "message": "Настроить доступ"
+  },
+  "statusActiveProfile": {
+    "message": "Активен профиль: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Рабочий HTTP"
+      }
+    }
+  },
+  "statusBrowserManaged": {
+    "message": "Прокси-настройками управляет браузер"
+  },
+  "statusOtherExtension": {
+    "message": "Прокси-настройками управляет другое расширение"
+  },
+  "statusLocked": {
+    "message": "Настройки прокси заблокированы"
+  },
+  "error_pac": {
+    "message": "Ошибка в PAC-файле или не удалось его загрузить."
+  },
+  "error_set": {
+    "message": "Не удалось изменить настройки прокси."
+  },
+  "error_no_access": {
+    "message": "Нет доступа к приватным окнам."
+  },
+  "error_unknown": {
+    "message": "Неизвестная ошибка."
+  },
+  "badgeConflict": {
+    "message": "настройки прокси контролирует другое расширение"
+  },
+  "badgeLocked": {
+    "message": "настройки прокси заблокированы"
+  },
+  "notifyErrorTitle": {
+    "message": "Ошибка прокси"
+  },
+  "notifyPacErrorMessage": {
+    "message": "Не удалось применить PAC-файл: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Failed to load PAC file"
+      }
+    }
+  },
+  "notifySetErrorMessage": {
+    "message": "Не удалось применить настройки прокси: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Unknown error"
+      }
+    }
+  },
+  "notifyAccessTitle": {
+    "message": "Нужен доступ к приватным окнам"
+  },
+  "notifyAccessMessage": {
+    "message": "Чтобы менять настройки прокси, разрешите расширению работу в приватных окнах."
+  },
+  "notifyConflictMessage": {
+    "message": "Прокси-настройками управляет другое расширение."
+  },
+  "notifyLockedMessage": {
+    "message": "Настройки прокси заблокированы политикой браузера."
+  },
+  "optionsTitle": {
+    "message": "quick-proxy-settings — профили прокси"
+  },
+  "optionsSubtitle": {
+    "message": "Порядок профилей определяет, как их перебирает горячая клавиша."
+  },
+  "optionsProfilesHeading": {
+    "message": "Профили"
+  },
+  "optionsAddProfile": {
+    "message": "Новый профиль"
+  },
+  "optionsOrderHint": {
+    "message": "Стрелки ↑ и ↓ меняют порядок перебора профилей горячей клавишей."
+  },
+  "optionsEdit": {
+    "message": "Изменить"
+  },
+  "optionsDelete": {
+    "message": "Удалить"
+  },
+  "optionsMoveUp": {
+    "message": "Переместить выше"
+  },
+  "optionsMoveDown": {
+    "message": "Переместить ниже"
+  },
+  "optionsActiveTag": {
+    "message": "активен"
+  },
+  "optionsNewProfileTitle": {
+    "message": "Новый профиль"
+  },
+  "optionsEditProfileTitle": {
+    "message": "Редактирование профиля"
+  },
+  "optionsFieldName": {
+    "message": "Название"
+  },
+  "optionsFieldBadge": {
+    "message": "Метка бейджа"
+  },
+  "optionsFieldBadgeHint": {
+    "message": "1–4 символа, показываются на значке расширения."
+  },
+  "optionsFieldColor": {
+    "message": "Цвет"
+  },
+  "optionsFieldMode": {
+    "message": "Режим прокси"
+  },
+  "optionsFieldHttp": {
+    "message": "HTTP-прокси"
+  },
+  "optionsFieldHttpPlaceholder": {
+    "message": "host:port, например proxy.local:3128"
+  },
+  "optionsFieldHttpAll": {
+    "message": "Также использовать для HTTPS"
+  },
+  "optionsFieldSocks": {
+    "message": "SOCKS-прокси"
+  },
+  "optionsFieldSocksPlaceholder": {
+    "message": "host:port, например 127.0.0.1:1080"
+  },
+  "optionsFieldSocksVersion": {
+    "message": "Версия SOCKS"
+  },
+  "optionsFieldSocksV4": {
+    "message": "SOCKS v4"
+  },
+  "optionsFieldSocksV5": {
+    "message": "SOCKS v5"
+  },
+  "optionsFieldProxyDns": {
+    "message": "Проксировать DNS через SOCKS (v5)"
+  },
+  "optionsFieldPassthrough": {
+    "message": "Не использовать прокси для"
+  },
+  "optionsFieldPassthroughPlaceholder": {
+    "message": "localhost, 127.0.0.1, .corp.local, <local>"
+  },
+  "optionsPassthroughHint": {
+    "message": "Через запятую. localhost, 127.0.0.1 и [::1] браузер не проксирует никогда."
+  },
+  "optionsFieldPacUrl": {
+    "message": "URL файла PAC"
+  },
+  "optionsFieldPacPlaceholder": {
+    "message": "https://example.com/proxy.pac"
+  },
+  "optionsPacHint": {
+    "message": "Повторное применение активного профиля заново загружает PAC-файл."
+  },
+  "optionsFieldAutoLogin": {
+    "message": "Не запрашивать аутентификацию, если пароль сохранён"
+  },
+  "optionsSocksAuthHint": {
+    "message": "Встроенные настройки Firefox не поддерживают SOCKS с логином и паролем."
+  },
+  "optionsModeNoneHint": {
+    "message": "Подключение напрямую, без прокси."
+  },
+  "optionsModeAutoDetectHint": {
+    "message": "Автоматическое определение настроек прокси (WPAD)."
+  },
+  "optionsModeSystemHint": {
+    "message": "Использовать системные настройки прокси."
+  },
+  "optionsModeManualHint": {
+    "message": "Укажите HTTP- и/или SOCKS-прокси вручную."
+  },
+  "optionsModeAutoConfigHint": {
+    "message": "Загружать настройки прокси из PAC-файла по URL."
+  },
+  "optionsSaved": {
+    "message": "Профиль сохранён."
+  },
+  "optionsSavedNotApplied": {
+    "message": "Профиль сохранён, но применить его сейчас не удалось."
+  },
+  "optionsDeleted": {
+    "message": "Профиль удалён."
+  },
+  "optionsDeleteConfirm": {
+    "message": "Удалить профиль «$NAME$»?",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Рабочий HTTP"
+      }
+    }
+  },
+  "optionsErrorCannotDeleteLast": {
+    "message": "Нельзя удалить единственный профиль."
+  },
+  "err_name_required": {
+    "message": "Укажите название."
+  },
+  "err_name_too_long": {
+    "message": "Слишком длинное название (максимум 60 символов)."
+  },
+  "err_badge_required": {
+    "message": "Укажите метку (1–4 символа)."
+  },
+  "err_badge_invalid": {
+    "message": "Метка — от 1 до 4 символов без пробелов."
+  },
+  "err_color_invalid": {
+    "message": "Некорректный цвет."
+  },
+  "err_host_port_invalid": {
+    "message": "Укажите в формате host:port (порт 1–65535)."
+  },
+  "err_pac_url_required": {
+    "message": "Укажите URL файла PAC."
+  },
+  "err_pac_url_invalid": {
+    "message": "Укажите корректный http(s)-URL."
+  },
+  "err_proxy_required": {
+    "message": "Укажите HTTP-прокси или SOCKS-прокси."
+  },
+  "err_mode_invalid": {
+    "message": "Неизвестный режим прокси."
+  },
+  "err_profile_not_found": {
+    "message": "Профиль не найден. Возможно, он уже удалён."
+  },
+  "err_unknown": {
+    "message": "Не удалось выполнить действие."
+  },
+  "onboardingTitle": {
+    "message": "Доступ к приватным окнам"
+  },
+  "onboardingIntro": {
+    "message": "Firefox разрешает расширению менять встроенные настройки прокси, только если ему разрешено работать в приватных окнах: эти настройки общие для обычных и приватных окон. Без разрешения браузер отклонит изменение."
+  },
+  "onboardingStep1": {
+    "message": "Нажмите «Открыть about:addons» (или введите about:addons в адресную строку)."
+  },
+  "onboardingStep2": {
+    "message": "Найдите quick-proxy-settings и откройте вкладку «Подробности»."
+  },
+  "onboardingStep3": {
+    "message": "В разделе «Запуск в приватных окнах» выберите «Разрешить»."
+  },
+  "onboardingOpenAddons": {
+    "message": "Открыть about:addons"
+  },
+  "onboardingCheck": {
+    "message": "Проверить снова"
+  },
+  "onboardingOpenFailed": {
+    "message": "Не удалось открыть страницу автоматически. Введите about:addons в адресной строке."
+  },
+  "onboardingGrantedBanner": {
+    "message": "Доступ к приватным окнам разрешён."
+  },
+  "onboardingResultGranted": {
+    "message": "Доступ к приватным окнам разрешён. Теперь можно выбирать профили в попапе расширения."
+  },
+  "onboardingResultDenied": {
+    "message": "Доступа к приватным окнам пока нет. Разрешите его в about:addons и нажмите «Проверить снова»."
+  },
+  "onboardingOpenOptions": {
+    "message": "Открыть профили"
+  },
+  "commonSave": {
+    "message": "Сохранить"
+  },
+  "commonCancel": {
+    "message": "Отмена"
+  },
+  "commonSettings": {
+    "message": "Настройки"
+  }
+}
