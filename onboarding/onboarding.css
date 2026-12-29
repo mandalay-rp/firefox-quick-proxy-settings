@@ -1,0 +1,77 @@
+body {
+  display: flex;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.onboarding {
+  width: 100%;
+  max-width: 600px;
+  padding: 30px 34px 22px;
+}
+
+.onboarding-icon {
+  margin-bottom: 12px;
+}
+
+.onboarding h1 {
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.intro {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+#status-banner {
+  margin-top: 16px;
+}
+
+.steps {
+  margin: 18px 0 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.steps li::marker {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.onboarding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.open-failed {
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.check-result {
+  margin-top: 14px;
+  font-size: 13.5px;
+  min-height: 1.4em;
+}
+
+.check-result.is-ok {
+  color: var(--success);
+}
+
+.check-result.is-error {
+  color: var(--danger);
+}
+
+.onboarding-footer {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru" data-i18n-doc-title="optionsTitle">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>quick-proxy-settings — профили прокси</title>
+    <link rel="stylesheet" href="../styles/common.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="page-header">
+        <div class="page-title">
+          <img src="../icons/icon-48.png" alt="" width="32" height="32" />
+          <div>
+            <h1>quick-proxy-settings</h1>
+            <p class="muted subtitle" data-i18n="optionsSubtitle">
+              Порядок профилей определяет, как их перебирает горячая клавиша.
+            </p>
+          </div>
+        </div>
+        <button
+          id="open-onboarding"
+          class="btn btn-ghost"
+          type="button"
+          data-i18n="onboardingTitle"
+        >
+          Доступ к приватным окнам
+        </button>
+      </header>
+
+      <div id="banners" class="banners" hidden></div>
+      <div id="toast" class="toast" role="status" hidden></div>
+
+      <section class="card section">
+        <div class="section-header">
+          <h2 data-i18n="optionsProfilesHeading">Профили</h2>
+          <button id="add-profile" class="btn btn-primary" type="button" data-i18n="optionsAddProfile">
+            Новый профиль
+          </button>
+        </div>
+        <p class="muted hint" data-i18n="optionsOrderHint">
+          Стрелки ↑ и ↓ меняют порядок перебора профилей горячей клавишей.
+        </p>
+        <ul id="profiles" class="profile-list"></ul>
+      </section>
+
+      <section id="editor" class="card section" hidden>
+        <div class="section-header">
+          <h2 id="editor-title"></h2>
+        </div>
+
+        <form id="profile-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="f-name" data-i18n="optionsFieldName">Название</label>
+              <input id="f-name" name="name" type="text" maxlength="60" autocomplete="off" required />
+              <p class="field-error" data-error-for="name"></p>
+            </div>
+            <div class="field field-badge">
+              <label for="f-badge" data-i18n="optionsFieldBadge">Метка бейджа</label>
+              <input id="f-badge" name="badge" type="text" maxlength="4" autocomplete="off" required />
+              <p class="hint" data-i18n="optionsFieldBadgeHint">
+                1–4 символа, показываются на значке расширения.
+              </p>
+              <p class="field-error" data-error-for="badge"></p>
+            </div>
+            <div class="field field-color">
+              <label for="f-color" data-i18n="optionsFieldColor">Цвет</label>
+              <input id="f-color" name="color" type="color" value="#0a84ff" />
+              <p class="field-error" data-error-for="color"></p>
+            </div>
+          </div>
+
+          <fieldset class="field fieldset">
+            <legend data-i18n="optionsFieldMode">Режим прокси</legend>
+            <div class="radio-list">
+              <label class="radio-row">
+                <input type="radio" name="mode" value="none" />
+                <span data-i18n="modeNone">Без прокси</span>
+              </label>
+              <label class="radio-row">
+                <input type="radio" name="mode" value="autoDetect" />
+                <span data-i18n="modeAutoDetect">Автоопределение (WPAD)</span>
+              </label>
+              <label class="radio-row">
+                <input type="radio" name="mode" value="system" />
+                <span data-i18n="modeSystem">Настройки прокси системы</span>
+              </label>
+              <label class="radio-row">
+                <input type="radio" name="mode" value="manual" />
+                <span data-i18n="modeManual">Ручная настройка</span>
+              </label>
+              <label class="radio-row">
+                <input type="radio" name="mode" value="autoConfig" />
+                <span data-i18n="modeAutoConfig">URL автоматической настройки (PAC)</span>
+              </label>
+            </div>
+            <p id="mode-hint" class="hint"></p>
+          </fieldset>
+
+          <div id="group-manual" class="mode-group" hidden>
+            <div class="form-grid form-grid-2">
+              <div class="field">
+                <label for="f-http" data-i18n="optionsFieldHttp">HTTP-прокси</label>
+                <input
+                  id="f-http"
+                  name="http"
+                  type="text"
+                  inputmode="url"
+                  autocomplete="off"
+                  spellcheck="false"
+                  data-i18n-placeholder="optionsFieldHttpPlaceholder"
+                />
+                <p class="field-error" data-error-for="http"></p>
+              </div>
+              <div class="field">
+                <label for="f-socks" data-i18n="optionsFieldSocks">SOCKS-прокси</label>
+                <input
+                  id="f-socks"
+                  name="socks"
+                  type="text"
+                  inputmode="url"
+                  autocomplete="off"
+                  spellcheck="false"
+                  data-i18n-placeholder="optionsFieldSocksPlaceholder"
+                />
+                <p class="field-error" data-error-for="socks"></p>
+              </div>
+            </div>
+            <p class="field-error" data-error-for="settings"></p>
+
+            <label class="check-row">
+              <input id="f-http-all" type="checkbox" />
+              <span data-i18n="optionsFieldHttpAll">Также использовать для HTTPS</span>
+            </label>
+
+            <fieldset class="field fieldset fieldset-inline">
+              <legend data-i18n="optionsFieldSocksVersion">Версия SOCKS</legend>
+              <div class="radio-list radio-list-inline">
+                <label class="radio-row">
+                  <input type="radio" name="socksVersion" value="4" />
+                  <span data-i18n="optionsFieldSocksV4">SOCKS v4</span>
+                </label>
+                <label class="radio-row">
+                  <input type="radio" name="socksVersion" value="5" />
+                  <span data-i18n="optionsFieldSocksV5">SOCKS v5</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <label class="check-row">
+              <input id="f-proxy-dns" type="checkbox" />
+              <span data-i18n="optionsFieldProxyDns">Проксировать DNS через SOCKS (v5)</span>
+            </label>
+
+            <div class="field">
+              <label for="f-passthrough" data-i18n="optionsFieldPassthrough">
+                Не использовать прокси для
+              </label>
+              <textarea
+                id="f-passthrough"
+                rows="2"
+                spellcheck="false"
+                data-i18n-placeholder="optionsFieldPassthroughPlaceholder"
+              ></textarea>
+              <p class="hint" data-i18n="optionsPassthroughHint">
+                Через запятую. localhost, 127.0.0.1 и [::1] браузер не проксирует никогда.
+              </p>
+            </div>
+
+            <p class="hint" data-i18n="optionsSocksAuthHint">
+              Встроенные настройки Firefox не поддерживают SOCKS с логином и паролем.
+            </p>
+          </div>
+
+          <div id="group-autoconfig" class="mode-group" hidden>
+            <div class="field">
+              <label for="f-pac" data-i18n="optionsFieldPacUrl">URL файла PAC</label>
+              <input
+                id="f-pac"
+                name="autoConfigUrl"
+                type="text"
+                inputmode="url"
+                autocomplete="off"
+                spellcheck="false"
+                data-i18n-placeholder="optionsFieldPacPlaceholder"
+              />
+              <p class="hint" data-i18n="optionsPacHint">
+                Повторное применение активного профиля заново загружает PAC-файл.
+              </p>
+              <p class="field-error" data-error-for="pacUrl"></p>
+            </div>
+          </div>
+
+          <label id="row-autologin" class="check-row" hidden>
+            <input id="f-autologin" type="checkbox" />
+            <span data-i18n="optionsFieldAutoLogin">
+              Не запрашивать аутентификацию, если пароль сохранён
+            </span>
+          </label>
+
+          <div class="form-actions">
+            <button id="save-profile" class="btn btn-primary" type="submit" data-i18n="commonSave">
+              Сохранить
+            </button>
+            <button id="cancel-edit" class="btn" type="button" data-i18n="commonCancel">
+              Отмена
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

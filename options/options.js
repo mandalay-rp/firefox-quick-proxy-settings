@@ -1,0 +1,521 @@
+import { localizeDocument, t } from "../lib/i18n.js";
+import {
+  activeProfile,
+  pickContrastText,
+  validateProfileInput,
+} from "../lib/model.js";
+import { describeStatus, renderBanners } from "../lib/status-ui.js";
+import { summarizeProfile } from "../lib/summary.js";
+
+const PALETTE = [
+  "#0a84ff",
+  "#30d158",
+  "#ff9f0a",
+  "#ff375f",
+  "#bf5af2",
+  "#64d2ff",
+  "#ffd60a",
+  "#8e8e93",
+];
+
+const MODE_HINT_KEYS = {
+  none: "optionsModeNoneHint",
+  autoDetect: "optionsModeAutoDetectHint",
+  system: "optionsModeSystemHint",
+  manual: "optionsModeManualHint",
+  autoConfig: "optionsModeAutoConfigHint",
+};
+
+const ERROR_FOCUS = {
+  name: "f-name",
+  badge: "f-badge",
+  color: "f-color",
+  http: "f-http",
+  socks: "f-socks",
+  pacUrl: "f-pac",
+};
+
+const $ = (id) => document.getElementById(id);
+
+const $banners = $("banners");
+const $toast = $("toast");
+const $profiles = $("profiles");
+const $addProfile = $("add-profile");
+const $openOnboarding = $("open-onboarding");
+const $editor = $("editor");
+const $editorTitle = $("editor-title");
+const $form = $("profile-form");
+const $saveProfile = $("save-profile");
+const $cancelEdit = $("cancel-edit");
+
+const $name = $("f-name");
+const $badge = $("f-badge");
+const $color = $("f-color");
+const $modeHint = $("mode-hint");
+const $groupManual = $("group-manual");
+const $groupAutoConfig = $("group-autoconfig");
+const $http = $("f-http");
+const $socks = $("f-socks");
+const $httpAll = $("f-http-all");
+const $proxyDns = $("f-proxy-dns");
+const $passthrough = $("f-passthrough");
+const $pac = $("f-pac");
+const $rowAutoLogin = $("row-autologin");
+const $autoLogin = $("f-autologin");
+
+let state = null;
+let status = null;
+let editingId = null; // null = editor closed, "new" = adding, otherwise profile id
+let busy = false;
+let toastTimer = null;
+
+localizeDocument();
+
+async function rpc(type, payload = {}) {
+  const response = await browser.runtime.sendMessage({ type, ...payload });
+  if (!response) throw new Error(`No response for ${type}`);
+  return response;
+}
+
+function updateFrom(payload) {
+  if (!payload) return;
+  if (payload.state) state = payload.state;
+  if (payload.status) status = payload.status;
+}
+
+function showToast(text, isError = false) {
+  $toast.textContent = text;
+  $toast.classList.toggle("is-error", isError);
+  $toast.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    $toast.hidden = true;
+  }, 4500);
+}
+
+function openOnboarding() {
+  browser.tabs
+    .create({ url: browser.runtime.getURL("onboarding/index.html") })
+    .catch((error) => console.error(error));
+}
+
+/* ---------- rendering ---------- */
+
+function render() {
+  if (!state || !status) return;
+
+  renderBanners($banners, describeStatus(state, status), {
+    onAction: (action) => {
+      if (action === "onboarding") openOnboarding();
+    },
+  });
+
+  const active = status.controlledByUs ? activeProfile(state) : null;
+
+  $profiles.replaceChildren();
+  state.profiles.forEach((profile, index) => {
+    const li = document.createElement("li");
+    li.className = "profile-row";
+
+    const chip = document.createElement("span");
+    chip.className = "badge-chip";
+    chip.textContent = profile.badge;
+    chip.style.backgroundColor = profile.color;
+    chip.style.color = pickContrastText(profile.color);
+
+    const main = document.createElement("div");
+    main.className = "profile-main";
+    const nameLine = document.createElement("div");
+    nameLine.className = "profile-name-line";
+    const name = document.createElement("span");
+    name.className = "profile-name";
+    name.textContent = profile.name;
+    nameLine.appendChild(name);
+    if (active && active.id === profile.id) {
+      const tag = document.createElement("span");
+      tag.className = "active-tag";
+      tag.textContent = t("optionsActiveTag");
+      nameLine.appendChild(tag);
+    }
+    const summary = document.createElement("div");
+    summary.className = "profile-summary";
+    summary.textContent = summarizeProfile(profile);
+    main.append(nameLine, summary);
+
+    const actions = document.createElement("div");
+    actions.className = "profile-actions";
+
+    const up = document.createElement("button");
+    up.type = "button";
+    up.className = "btn btn-icon";
+    up.textContent = "↑";
+    up.title = t("optionsMoveUp");
+    up.setAttribute("aria-label", `${t("optionsMoveUp")}: ${profile.name}`);
+    up.disabled = busy || index === 0;
+    up.addEventListener("click", () => handleMove(profile.id, "up"));
+
+    const down = document.createElement("button");
+    down.type = "button";
+    down.className = "btn btn-icon";
+    down.textContent = "↓";
+    down.title = t("optionsMoveDown");
+    down.setAttribute("aria-label", `${t("optionsMoveDown")}: ${profile.name}`);
+    down.disabled = busy || index === state.profiles.length - 1;
+    down.addEventListener("click", () => handleMove(profile.id, "down"));
+
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "btn";
+    edit.textContent = t("optionsEdit");
+    edit.disabled = busy;
+    edit.addEventListener("click", () => openEditorForEdit(profile.id));
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "btn btn-danger";
+    remove.textContent = t("optionsDelete");
+    remove.disabled = busy || state.profiles.length <= 1;
+    remove.addEventListener("click", () => handleDelete(profile.id));
+
+    actions.append(up, down, edit, remove);
+    li.append(chip, main, actions);
+    $profiles.appendChild(li);
+  });
+
+  $addProfile.disabled = busy;
+  $saveProfile.disabled = busy;
+}
+
+/* ---------- profile actions ---------- */
+
+async function handleMove(id, direction) {
+  if (busy) return;
+  busy = true;
+  render();
+  try {
+    updateFrom(await rpc("moveProfile", { id, direction }));
+  } catch (error) {
+    console.error(error);
+    showToast(t("err_unknown"), true);
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+async function handleDelete(id) {
+  if (busy || !state) return;
+  const profile = state.profiles.find((item) => item.id === id);
+  if (!profile) return;
+  if (!window.confirm(t("optionsDeleteConfirm", [profile.name]))) return;
+  if (editingId === id) closeEditor();
+
+  busy = true;
+  render();
+  try {
+    const response = await rpc("deleteProfile", { id });
+    updateFrom(response);
+    if (response.ok) {
+      showToast(t("optionsDeleted"));
+    } else if (response.error === "last_profile") {
+      showToast(t("optionsErrorCannotDeleteLast"), true);
+    } else if (response.error === "profile_not_found") {
+      showToast(t("err_profile_not_found"), true);
+    } else {
+      showToast(t("err_unknown"), true);
+    }
+  } catch (error) {
+    console.error(error);
+    showToast(t("err_unknown"), true);
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+/* ---------- editor ---------- */
+
+function getMode() {
+  const checked = $form.querySelector('input[name="mode"]:checked');
+  return checked ? checked.value : "manual";
+}
+
+function setMode(mode) {
+  const input = $form.querySelector(`input[name="mode"][value="${mode}"]`);
+  const target = input || $form.querySelector('input[name="mode"][value="manual"]');
+  if (target) target.checked = true;
+}
+
+function getSocksVersion() {
+  const checked = $form.querySelector('input[name="socksVersion"]:checked');
+  return Number(checked ? checked.value : 5) === 4 ? 4 : 5;
+}
+
+function setSocksVersion(version) {
+  const value = Number(version) === 4 ? "4" : "5";
+  const input = $form.querySelector(`input[name="socksVersion"][value="${value}"]`);
+  if (input) input.checked = true;
+}
+
+function updateSocksUI() {
+  const version = getSocksVersion();
+  if (version === 4) {
+    $proxyDns.checked = false;
+    $proxyDns.disabled = true;
+  } else {
+    $proxyDns.disabled = false;
+  }
+}
+
+function updateModeUI() {
+  const mode = getMode();
+  $groupManual.hidden = mode !== "manual";
+  $groupAutoConfig.hidden = mode !== "autoConfig";
+  $rowAutoLogin.hidden = !(mode === "manual" || mode === "autoConfig");
+  $modeHint.textContent = t(MODE_HINT_KEYS[mode] || "optionsModeManualHint");
+  updateSocksUI();
+}
+
+function clearErrors() {
+  for (const el of $form.querySelectorAll("[data-error-for]")) {
+    el.textContent = "";
+  }
+}
+
+function errorText(code) {
+  return t(`err_${code}`);
+}
+
+function showErrors(errors) {
+  let focused = false;
+  for (const [key, code] of Object.entries(errors || {})) {
+    const message = errorText(code);
+    const target = $form.querySelector(`[data-error-for="${CSS.escape(key)}"]`);
+    if (target) {
+      target.textContent = message;
+    } else {
+      showToast(message, true);
+    }
+    if (!focused && ERROR_FOCUS[key]) {
+      const field = $(ERROR_FOCUS[key]);
+      if (field) {
+        field.focus();
+        focused = true;
+      }
+    }
+  }
+}
+
+function fillForm(draft) {
+  $name.value = draft.name;
+  $badge.value = draft.badge;
+  $color.value = draft.color;
+  $http.value = draft.http;
+  $httpAll.checked = draft.httpProxyAll;
+  $socks.value = draft.socks;
+  setSocksVersion(draft.socksVersion);
+  $proxyDns.checked = draft.proxyDNS;
+  $passthrough.value = draft.passthrough;
+  $pac.value = draft.pacUrl;
+  $autoLogin.checked = draft.autoLogin;
+  setMode(draft.mode);
+  updateModeUI();
+}
+
+function emptyDraft() {
+  const used = new Set((state ? state.profiles : []).map((profile) => profile.color.toLowerCase()));
+  const color = PALETTE.find((item) => !used.has(item)) || PALETTE[0];
+  return {
+    name: "",
+    badge: "",
+    color,
+    mode: "manual",
+    http: "",
+    httpProxyAll: false,
+    socks: "",
+    socksVersion: 5,
+    proxyDNS: true,
+    passthrough: "",
+    pacUrl: "",
+    autoLogin: false,
+  };
+}
+
+function draftFromProfile(profile) {
+  const settings = profile.settings || {};
+  const mode = settings.proxyType || "manual";
+  return {
+    name: profile.name,
+    badge: profile.badge,
+    color: profile.color,
+    mode,
+    http: settings.http || "",
+    httpProxyAll: Boolean(settings.httpProxyAll),
+    socks: settings.socks || "",
+    socksVersion: Number(settings.socksVersion) === 4 ? 4 : 5,
+    proxyDNS:
+      Number(settings.socksVersion) === 4
+        ? false
+        : settings.proxyDNS === undefined
+          ? true
+          : Boolean(settings.proxyDNS),
+    passthrough: settings.passthrough || "",
+    pacUrl: settings.autoConfigUrl || "",
+    autoLogin: Boolean(settings.autoLogin),
+  };
+}
+
+function showEditor() {
+  $editor.hidden = false;
+  clearErrors();
+  $editor.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  $name.focus();
+}
+
+function openEditorForNew() {
+  if (busy || !state) return;
+  editingId = "new";
+  $editorTitle.textContent = t("optionsNewProfileTitle");
+  fillForm(emptyDraft());
+  showEditor();
+}
+
+function openEditorForEdit(id) {
+  if (busy || !state) return;
+  const profile = state.profiles.find((item) => item.id === id);
+  if (!profile) return;
+  editingId = id;
+  $editorTitle.textContent = t("optionsEditProfileTitle");
+  fillForm(draftFromProfile(profile));
+  showEditor();
+}
+
+function closeEditor() {
+  editingId = null;
+  $editor.hidden = true;
+  $form.reset();
+  clearErrors();
+}
+
+function readForm() {
+  const mode = getMode();
+  const settings = { proxyType: mode };
+  if (mode === "manual") {
+    settings.http = $http.value;
+    settings.httpProxyAll = $httpAll.checked;
+    settings.socks = $socks.value;
+    settings.socksVersion = getSocksVersion();
+    settings.proxyDNS = $proxyDns.checked;
+    settings.passthrough = $passthrough.value;
+    settings.autoLogin = $autoLogin.checked;
+  } else if (mode === "autoConfig") {
+    settings.autoConfigUrl = $pac.value;
+    settings.autoLogin = $autoLogin.checked;
+  }
+  const draft = {
+    name: $name.value,
+    badge: $badge.value,
+    color: $color.value,
+    settings,
+  };
+  if (editingId && editingId !== "new") draft.id = editingId;
+  return draft;
+}
+
+for (const radio of $form.querySelectorAll('input[name="mode"]')) {
+  radio.addEventListener("change", updateModeUI);
+}
+for (const radio of $form.querySelectorAll('input[name="socksVersion"]')) {
+  radio.addEventListener("change", updateSocksUI);
+}
+
+$form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (busy || editingId === null) return;
+
+  clearErrors();
+  const draft = readForm();
+  const checked = validateProfileInput(draft);
+  if (!checked.ok) {
+    showErrors(checked.errors);
+    return;
+  }
+
+  const payload = { ...(draft.id ? { id: draft.id } : {}), ...checked.profile };
+
+  busy = true;
+  render();
+  try {
+    const response = await rpc("saveProfile", { profile: payload });
+    updateFrom(response);
+    if (!response.ok) {
+      showErrors(response.errors || { _form: "unknown" });
+      return;
+    }
+    closeEditor();
+    if (response.apply && !response.apply.ok) {
+      showToast(t("optionsSavedNotApplied"), true);
+    } else {
+      showToast(t("optionsSaved"));
+    }
+  } catch (error) {
+    console.error(error);
+    showToast(t("err_unknown"), true);
+  } finally {
+    busy = false;
+    render();
+  }
+});
+
+$cancelEdit.addEventListener("click", () => {
+  closeEditor();
+  render();
+});
+
+$addProfile.addEventListener("click", () => {
+  openEditorForNew();
+  render();
+});
+
+$openOnboarding.addEventListener("click", openOnboarding);
+
+/* ---------- external updates ---------- */
+
+function applyExternalUpdate(payload) {
+  updateFrom(payload);
+  if (
+    editingId &&
+    editingId !== "new" &&
+    state &&
+    !state.profiles.some((profile) => profile.id === editingId)
+  ) {
+    closeEditor();
+    showToast(t("err_profile_not_found"), true);
+  }
+  render();
+}
+
+browser.runtime.onMessage.addListener((message) => {
+  if (message && message.type === "stateChanged") {
+    applyExternalUpdate(message);
+  }
+});
+
+async function refreshState() {
+  if (busy) return;
+  try {
+    const response = await rpc("getState");
+    updateFrom(response);
+    render();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+window.addEventListener("focus", () => {
+  if (!busy) refreshState();
+});
+
+(async () => {
+  await refreshState();
+})();
