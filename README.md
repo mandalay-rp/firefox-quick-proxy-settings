@@ -31,6 +31,16 @@
 
 Требования: Node.js 20+ (проверено на 24.24.0), `web-ext` 10+, Firefox 142+ (проверено на Firefox ESR 153.8.0).
 
+Если `node`, `npm` или `web-ext` не находятся командной строкой (`command not found`):
+
+```bash
+# установить web-ext глобально в пользовательский префикс (без sudo)
+npm install --global --prefix "$HOME/.local" web-ext
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Либо запускать `web-ext` через `npx` без глобальной установки: `npx web-ext@10 sign ...`.
+
 ```bash
 # запустить Firefox с временно установленным расширением
 npm run start
@@ -157,6 +167,8 @@ web-ext sign --source-dir . --channel unlisted
 web-ext sign --source-dir . --channel unlisted \
   --api-key "user:XXXXX:YYYYY" --api-secret "..."
 ```
+
+Если `web-ext` не установлен в PATH, используйте `npx web-ext@10 sign ...` вместо `web-ext sign ...` (остальные флаги те же).
 
 - `--channel unlisted` — самоподписанное (unlisted) дополнение: оно не публикуется в каталоге AMO, но получает подпись и устанавливается в обычный Firefox.
 - Готовый `.xpi` появится в `web-ext-artifacts/`; установить его можно перетаскиванием в окно Firefox или через `about:addons` → шестерёнка → «Установить дополнение из файла…».
