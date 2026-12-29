@@ -1,0 +1,4 @@
+Switch proxy profiles in one click from the popup
+All profiles on one page: manual HTTP/SOCKS, PAC, system or direct
+Flexible profile settings: toolbar badge and color, exceptions and DNS over SOCKS
+Clear first-run guide: how to grant access to private windows
