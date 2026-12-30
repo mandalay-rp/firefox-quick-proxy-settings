@@ -212,7 +212,7 @@ Build the archive:
 
 ```bash
 npm run build
-# → web-ext-artifacts/quick-proxy-settings-0.1.1.zip
+# → web-ext-artifacts/quick-proxy-settings-0.1.2.zip
 ```
 
 The file name comes from `manifest.json` (`version`). The archive contains only the files needed to run the extension (code, styles, icons, `_locales`, `manifest.json`): `README*.md`, `tests/`, `scripts/`, `store-assets/`, `package.json` and `web-ext-artifacts/` are excluded via `webExt.ignoreFiles` in `package.json`.
@@ -249,6 +249,8 @@ For the add-on to appear in AMO search and be installable with a button from its
 The first public version goes through review (from a few hours to several days). An already uploaded version cannot be converted from `unlisted` to `listed` — a new version with a higher version number is always required. Existing installed copies of the extension continue to receive updates automatically.
 
 A ready-made English full description for the Full description field (plain text without Markdown, explaining permissions and limitations) is stored in `store-assets/description.en.txt`.
+
+Draft plain-text release notes for the current version (`0.1.2`) for the "Release notes" field are in `store-assets/release-notes.en.txt` and `store-assets/release-notes.ru.txt` (one per listing language).
 
 #### Screenshots for the add-on page
 

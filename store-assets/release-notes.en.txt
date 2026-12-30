@@ -1,0 +1,8 @@
+What's new in version 0.1.2:
+
+- The "No proxy for" exclusion list and "Do not prompt for authentication if the password is saved" are now available in every mode except "No proxy" (system, auto-detect WPAD, manual proxy and PAC), matching Firefox's own connection settings.
+- Exclusion lists are validated on save: control characters and spaces inside an entry are rejected, and a * wildcard shows a reminder that it is a pattern.
+- Improved error handling: if Firefox's proxy settings API cannot be read, the UI shows an error instead of a misleading "managed by the browser" status; if clearing settings before a PAC reload fails, the profile is no longer applied on top.
+- Identical error notifications are throttled to one per minute (the throttle persists across background script restarts).
+- Accessibility improvements: profile buttons in the popup have descriptive labels and status messages in onboarding are announced live.
+- English is now the fallback locale for unsupported interface languages (full English and Russian localizations remain available).
