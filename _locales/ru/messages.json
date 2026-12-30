@@ -84,6 +84,15 @@
       }
     }
   },
+  "summaryPassthrough": {
+    "message": "Исключения: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1",
+        "example": "localhost, .corp.local"
+      }
+    }
+  },
   "popupReturnControl": {
     "message": "Вернуть управление браузеру"
   },
@@ -114,6 +123,9 @@
   "statusBrowserManaged": {
     "message": "Прокси-настройками управляет браузер"
   },
+  "statusApiError": {
+    "message": "Не удалось прочитать настройки прокси"
+  },
   "statusOtherExtension": {
     "message": "Прокси-настройками управляет другое расширение"
   },
@@ -128,6 +140,9 @@
   },
   "error_no_access": {
     "message": "Нет доступа к приватным окнам."
+  },
+  "error_api": {
+    "message": "Не удалось прочитать настройки прокси через API браузера."
   },
   "error_unknown": {
     "message": "Неизвестная ошибка."
@@ -258,6 +273,9 @@
   "optionsPassthroughHint": {
     "message": "Через запятую. localhost, 127.0.0.1 и [::1] браузер не проксирует никогда."
   },
+  "optionsPassthroughWildcardWarning": {
+    "message": "Символ * — шаблон: проверьте, что он не отключает прокси для лишних сайтов."
+  },
   "optionsFieldPacUrl": {
     "message": "URL файла PAC"
   },
@@ -335,6 +353,9 @@
   },
   "err_proxy_required": {
     "message": "Укажите HTTP-прокси или SOCKS-прокси."
+  },
+  "err_passthrough_invalid": {
+    "message": "Укажите хосты через запятую, без пробелов внутри записи и управляющих символов."
   },
   "err_mode_invalid": {
     "message": "Неизвестный режим прокси."

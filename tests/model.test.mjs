@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   activeProfile,
   addProfile,
+  computeNextActiveId,
   createDefaultState,
   cycleProfileId,
   deleteProfile,
@@ -186,6 +187,7 @@ test("validateProfileInput: autoConfig requires an http(s) URL", () => {
   assert.deepEqual(ok.profile.settings, {
     proxyType: "autoConfig",
     autoConfigUrl: "https://example.com/proxy.pac",
+    passthrough: "",
     autoLogin: true,
   });
 
@@ -195,17 +197,144 @@ test("validateProfileInput: autoConfig requires an http(s) URL", () => {
   assert.equal(validateProfileInput(base("not a url")).errors.pacUrl, "pac_url_invalid");
 });
 
-test("validateProfileInput: simple modes keep only proxyType", () => {
-  for (const proxyType of ["none", "autoDetect", "system"]) {
+test("validateProfileInput: simple modes keep passthrough/autoLogin except none", () => {
+  const none = validateProfileInput({
+    name: "Off",
+    badge: "OFF",
+    color: "#0a84ff",
+    settings: {
+      proxyType: "none",
+      http: "ignored:1",
+      passthrough: "ignored",
+      autoLogin: true,
+    },
+  });
+  assert.equal(none.ok, true);
+  assert.deepEqual(none.profile.settings, { proxyType: "none" });
+
+  for (const proxyType of ["autoDetect", "system"]) {
     const result = validateProfileInput({
       name: "Simple",
       badge: "SIM",
       color: "#0a84ff",
-      settings: { proxyType, http: "ignored:1", autoLogin: true },
+      settings: {
+        proxyType,
+        http: "ignored:1",
+        passthrough: "localhost,127.0.0.1\n.corp.local",
+        autoLogin: true,
+      },
     });
     assert.equal(result.ok, true);
-    assert.deepEqual(result.profile.settings, { proxyType });
+    assert.deepEqual(result.profile.settings, {
+      proxyType,
+      passthrough: "localhost, 127.0.0.1, .corp.local",
+      autoLogin: true,
+    });
   }
+});
+
+test("validateProfileInput: autoConfig keeps passthrough and autoLogin", () => {
+  const result = validateProfileInput({
+    name: "PAC",
+    badge: "PAC",
+    color: "#bf5af2",
+    settings: {
+      proxyType: "autoConfig",
+      autoConfigUrl: "https://example.com/proxy.pac",
+      passthrough: "*.corp.local, 10.0.0.0/8",
+      autoLogin: true,
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.profile.settings, {
+    proxyType: "autoConfig",
+    autoConfigUrl: "https://example.com/proxy.pac",
+    passthrough: "*.corp.local, 10.0.0.0/8",
+    autoLogin: true,
+  });
+});
+
+test("validateProfileInput: rejects control characters and inner spaces in passthrough", () => {
+  for (const proxyType of ["autoDetect", "system", "manual", "autoConfig"]) {
+    const base = {
+      proxyType,
+      http: "proxy.local:3128",
+      autoConfigUrl: "https://example.com/proxy.pac",
+    };
+    const withSpace = validateProfileInput({
+      name: "Bad",
+      badge: "BAD",
+      color: "#0a84ff",
+      settings: { ...base, passthrough: "localhost, bad host" },
+    });
+    assert.equal(withSpace.ok, false, proxyType);
+    assert.equal(withSpace.errors.passthrough, "passthrough_invalid", proxyType);
+
+    const withControl = validateProfileInput({
+      name: "Bad",
+      badge: "BAD",
+      color: "#0a84ff",
+      settings: { ...base, passthrough: "localhost\u0001" },
+    });
+    assert.equal(withControl.ok, false, proxyType);
+    assert.equal(withControl.errors.passthrough, "passthrough_invalid", proxyType);
+  }
+});
+
+test("normalizeState: preserves passthrough and autoLogin for non-none modes", () => {
+  const state = normalizeState(
+    {
+      schemaVersion: 1,
+      activeProfileId: "sys",
+      profiles: [
+        {
+          id: "sys",
+          name: "System",
+          badge: "SYS",
+          color: "#808080",
+          settings: {
+            proxyType: "system",
+            passthrough: "localhost\n.corp.local",
+            autoLogin: true,
+          },
+        },
+        {
+          id: "pac",
+          name: "PAC",
+          badge: "PAC",
+          color: "#bf5af2",
+          settings: {
+            proxyType: "autoConfig",
+            autoConfigUrl: "https://example.com/proxy.pac",
+            passthrough: "10.0.0.0/8",
+            autoLogin: false,
+          },
+        },
+      ],
+    },
+    t,
+  );
+  assert.deepEqual(state.profiles[0].settings, {
+    proxyType: "system",
+    passthrough: "localhost, .corp.local",
+    autoLogin: true,
+  });
+  assert.deepEqual(state.profiles[1].settings, {
+    proxyType: "autoConfig",
+    autoConfigUrl: "https://example.com/proxy.pac",
+    passthrough: "10.0.0.0/8",
+    autoLogin: false,
+  });
+});
+
+test("computeNextActiveId: prefers the built-in direct profile, otherwise the first", () => {
+  const profiles = defaultState().profiles;
+  assert.equal(computeNextActiveId(profiles), "direct");
+  assert.equal(
+    computeNextActiveId(profiles.filter((profile) => profile.id !== "direct")),
+    "system",
+  );
+  assert.equal(computeNextActiveId([]), null);
 });
 
 test("validateProfileInput: name, badge, color and mode errors", () => {

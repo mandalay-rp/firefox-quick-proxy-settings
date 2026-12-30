@@ -265,8 +265,16 @@ body {
   margin-top: 8px;
 }
 
+#row-passthrough {
+  margin-top: 16px;
+}
+
 #row-autologin {
   margin-top: 14px;
+}
+
+.hint-warning {
+  color: var(--warning);
 }
 
 .form-actions {

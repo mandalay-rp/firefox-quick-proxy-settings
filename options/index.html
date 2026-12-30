@@ -154,21 +154,6 @@
               <span data-i18n="optionsFieldProxyDns">Проксировать DNS через SOCKS (v5)</span>
             </label>
 
-            <div class="field">
-              <label for="f-passthrough" data-i18n="optionsFieldPassthrough">
-                Не использовать прокси для
-              </label>
-              <textarea
-                id="f-passthrough"
-                rows="2"
-                spellcheck="false"
-                data-i18n-placeholder="optionsFieldPassthroughPlaceholder"
-              ></textarea>
-              <p class="hint" data-i18n="optionsPassthroughHint">
-                Через запятую. localhost, 127.0.0.1 и [::1] браузер не проксирует никогда.
-              </p>
-            </div>
-
             <p class="hint" data-i18n="optionsSocksAuthHint">
               Встроенные настройки Firefox не поддерживают SOCKS с логином и паролем.
             </p>
@@ -191,6 +176,30 @@
               </p>
               <p class="field-error" data-error-for="pacUrl"></p>
             </div>
+          </div>
+
+          <div id="row-passthrough" class="field" hidden>
+            <label for="f-passthrough" data-i18n="optionsFieldPassthrough">
+              Не использовать прокси для
+            </label>
+            <textarea
+              id="f-passthrough"
+              rows="2"
+              spellcheck="false"
+              data-i18n-placeholder="optionsFieldPassthroughPlaceholder"
+            ></textarea>
+            <p class="hint" data-i18n="optionsPassthroughHint">
+              Через запятую. localhost, 127.0.0.1 и [::1] браузер не проксирует никогда.
+            </p>
+            <p
+              id="passthrough-warning"
+              class="hint hint-warning"
+              hidden
+              data-i18n="optionsPassthroughWildcardWarning"
+            >
+              Символ * — шаблон: проверьте, что он не отключает прокси для лишних сайтов.
+            </p>
+            <p class="field-error" data-error-for="passthrough"></p>
           </div>
 
           <label id="row-autologin" class="check-row" hidden>

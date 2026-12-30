@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { ERROR_CODES, ERROR_MESSAGE_KEYS } from "../lib/constants.js";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 const readJson = (rel) => JSON.parse(read(rel));
@@ -59,8 +61,12 @@ test("static i18n keys used by code and HTML exist in both locales", () => {
     "onboarding/index.html",
     "lib/i18n.js",
     "lib/model.js",
-    "lib/summary.js",
+    "lib/notifications.js",
+    "lib/proxy-control.js",
+    "lib/proxy-rules.js",
     "lib/status-ui.js",
+    "lib/summary.js",
+    "lib/ui-rpc.js",
   ];
 
   const found = new Set();
@@ -86,6 +92,7 @@ test("static i18n keys used by code and HTML exist in both locales", () => {
     "err_host_port_invalid",
     "err_pac_url_required",
     "err_pac_url_invalid",
+    "err_passthrough_invalid",
     "err_proxy_required",
     "err_mode_invalid",
     "err_profile_not_found",
@@ -98,7 +105,9 @@ test("static i18n keys used by code and HTML exist in both locales", () => {
     "error_pac",
     "error_set",
     "error_no_access",
+    "error_api",
     "error_unknown",
+    "summaryPassthrough",
     "badgeConflict",
     "badgeLocked",
   ];
@@ -109,4 +118,44 @@ test("static i18n keys used by code and HTML exist in both locales", () => {
     assert.ok(ru[key], `missing ru:${key}`);
     assert.ok(en[key], `missing en:${key}`);
   }
+});
+
+test("every model validation error code has err_* messages in both locales", () => {
+  const source = read("lib/model.js");
+  const codes = new Set();
+  for (const match of source.matchAll(/errors\.[A-Za-z0-9_]+\s*=\s*"([a-z0-9_]+)"/g)) {
+    codes.add(match[1]);
+  }
+  assert.ok(codes.size >= 10, `expected validation codes, got ${[...codes].join(", ")}`);
+  for (const code of codes) {
+    assert.ok(ru[`err_${code}`], `missing ru:err_${code}`);
+    assert.ok(en[`err_${code}`], `missing en:err_${code}`);
+  }
+});
+
+test("every stored error code has an error_* message key in both locales", () => {
+  const storedCodes = [
+    ERROR_CODES.PAC_ERROR,
+    ERROR_CODES.SET_FAILED,
+    ERROR_CODES.NO_PRIVATE_ACCESS,
+    ERROR_CODES.API_UNAVAILABLE,
+  ];
+  for (const code of storedCodes) {
+    const key = ERROR_MESSAGE_KEYS[code];
+    assert.ok(key, `missing message key mapping for ${code}`);
+    assert.ok(ru[key], `missing ru:${key}`);
+    assert.ok(en[key], `missing en:${key}`);
+  }
+  for (const [code, key] of Object.entries(ERROR_MESSAGE_KEYS)) {
+    assert.ok(Object.values(ERROR_CODES).includes(code), code);
+    assert.ok(ru[key], `missing ru:${key}`);
+    assert.ok(en[key], `missing en:${key}`);
+  }
+});
+
+test("default_locale points to an existing locale", () => {
+  assert.ok(manifest.default_locale, "manifest.default_locale is missing");
+  const messagesPath = path.join(root, "_locales", manifest.default_locale, "messages.json");
+  assert.ok(fs.existsSync(messagesPath), `missing locale: ${manifest.default_locale}`);
+  assert.ok(Object.keys(readJson(`_locales/${manifest.default_locale}/messages.json`)).length > 50);
 });

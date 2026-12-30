@@ -1,4 +1,5 @@
 import { localizeDocument, t } from "../lib/i18n.js";
+import { rpc, subscribeStateChanged } from "../lib/ui-rpc.js";
 
 const $banner = document.getElementById("status-banner");
 const $checkResult = document.getElementById("check-result");
@@ -11,12 +12,6 @@ let allowed = false;
 let checked = false;
 
 localizeDocument();
-
-async function rpc(type, payload = {}) {
-  const response = await browser.runtime.sendMessage({ type, ...payload });
-  if (!response) throw new Error(`No response for ${type}`);
-  return response;
-}
 
 function render() {
   $banner.hidden = !allowed;
@@ -57,11 +52,9 @@ $openOptions.addEventListener("click", () => {
   browser.runtime.openOptionsPage().catch((error) => console.error(error));
 });
 
-browser.runtime.onMessage.addListener((message) => {
-  if (message && message.type === "stateChanged") {
-    allowed = Boolean(message.status && message.status.allowedIncognito);
-    render();
-  }
+subscribeStateChanged((message) => {
+  allowed = Boolean(message.status && message.status.allowedIncognito);
+  render();
 });
 
 (async () => {

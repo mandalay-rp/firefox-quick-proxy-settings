@@ -19,7 +19,13 @@
         разрешения браузер отклонит изменение.
       </p>
 
-      <div id="status-banner" class="banner banner-success" role="status" hidden></div>
+      <div
+        id="status-banner"
+        class="banner banner-success"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></div>
 
       <ol class="steps">
         <li data-i18n="onboardingStep1">
@@ -44,7 +50,7 @@
       <p id="open-failed" class="open-failed" hidden data-i18n="onboardingOpenFailed">
         Не удалось открыть страницу автоматически. Введите about:addons в адресной строке.
       </p>
-      <p id="check-result" class="check-result" role="status"></p>
+      <p id="check-result" class="check-result" role="status" aria-live="polite"></p>
 
       <footer class="onboarding-footer">
         <button id="open-options" class="btn btn-ghost" type="button" data-i18n="onboardingOpenOptions">

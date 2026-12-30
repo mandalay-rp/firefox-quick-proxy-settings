@@ -2,6 +2,7 @@ import { localizeDocument, t } from "../lib/i18n.js";
 import { activeProfile, pickContrastText } from "../lib/model.js";
 import { describeStatus, renderBanners } from "../lib/status-ui.js";
 import { summarizeProfile } from "../lib/summary.js";
+import { openOnboardingTab, rpc, subscribeStateChanged } from "../lib/ui-rpc.js";
 
 const $profiles = document.getElementById("profiles");
 const $banners = document.getElementById("banners");
@@ -15,22 +16,10 @@ let busy = false;
 
 localizeDocument();
 
-async function rpc(type, payload = {}) {
-  const response = await browser.runtime.sendMessage({ type, ...payload });
-  if (!response) throw new Error(`No response for ${type}`);
-  return response;
-}
-
 function updateFrom(payload) {
   if (!payload) return;
   if (payload.state) state = payload.state;
   if (payload.status) status = payload.status;
-}
-
-function openOnboarding() {
-  browser.tabs
-    .create({ url: browser.runtime.getURL("onboarding/index.html") })
-    .catch((error) => console.error(error));
 }
 
 function render() {
@@ -38,7 +27,7 @@ function render() {
 
   renderBanners($banners, describeStatus(state, status), {
     onAction: (action) => {
-      if (action === "onboarding") openOnboarding();
+      if (action === "onboarding") openOnboardingTab();
     },
   });
 
@@ -46,6 +35,8 @@ function render() {
 
   if (active) {
     $statusLine.textContent = t("statusActiveProfile", [active.name]);
+  } else if (status.apiError) {
+    $statusLine.textContent = t("statusApiError");
   } else if (status.conflict) {
     $statusLine.textContent = t("statusOtherExtension");
   } else if (status.notControllable) {
@@ -74,16 +65,24 @@ function render() {
     chip.textContent = profile.badge;
     chip.style.backgroundColor = profile.color;
     chip.style.color = pickContrastText(profile.color);
+    chip.setAttribute("aria-hidden", "true");
 
     const info = document.createElement("span");
     info.className = "profile-info";
     const name = document.createElement("span");
     name.className = "profile-name";
     name.textContent = profile.name;
+    const summaryText = summarizeProfile(profile);
     const summary = document.createElement("span");
     summary.className = "profile-summary";
-    summary.textContent = summarizeProfile(profile);
+    summary.textContent = summaryText;
     info.append(name, summary);
+    button.setAttribute(
+      "aria-label",
+      isActive
+        ? `${profile.name}: ${summaryText} (${t("optionsActiveTag")})`
+        : `${profile.name}: ${summaryText}`,
+    );
 
     const check = document.createElement("span");
     check.className = "profile-check";
@@ -134,11 +133,9 @@ $openOptions.addEventListener("click", () => {
     .catch((error) => console.error(error));
 });
 
-browser.runtime.onMessage.addListener((message) => {
-  if (message && message.type === "stateChanged") {
-    updateFrom(message);
-    render();
-  }
+subscribeStateChanged((message) => {
+  updateFrom(message);
+  render();
 });
 
 (async () => {

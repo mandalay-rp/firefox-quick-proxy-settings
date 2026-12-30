@@ -40,7 +40,7 @@ This is not a proxy service and not a VPN: the extension does not open connectio
   - `Alt+Shift+S` — cycle to the next profile.
 - Toolbar badge showing the active profile's label in its color (text color is black or white, chosen for contrast).
 - Notification and `!` badge when private-window access is missing, there is a control conflict, or an error occurs.
-- English and Russian localization: the interface language is chosen automatically from Firefox's display language (`default_locale: "ru"` in the manifest is the fallback locale).
+- English and Russian localization: the interface language is chosen automatically from Firefox's display language (`default_locale: "en"` in the manifest is the fallback locale for unsupported languages).
 
 ## Firefox platform constraints and control behavior
 
@@ -54,6 +54,7 @@ This is not a proxy service and not a VPN: the extension does not open connectio
   - if proxy settings are already controlled by another extension or by policy (`controlled_by_other_extensions` / `not_controllable`), the extension does not fight for control and clears its active marker;
   - if no active profile is recorded but the extension still formally holds control (state mismatch), the extension calls `proxy.settings.clear()` and hands control back to Firefox.
 - Tracking external changes: subscribing to `browser.proxy.settings.onChange` (and checking the control level before operations) clears `activeProfileId` whenever proxy settings stop being controlled by the extension — for example when reset manually in Firefox network settings or taken over by another extension. The extension does not try to force control back during a session.
+- If reading proxy settings through `browser.proxy.settings.get()` fails, the extension reports an `api-unavailable` error in the UI and keeps `activeProfileId` unchanged instead of pretending the browser is in control of the proxy.
 - Proxy, PAC and WPAD reachability is not actively checked.
 - `browser.proxy.onError` is used to notify about proxy errors that Firefox delivers to extensions (the message is saved to `lastError`, a red `!` badge and a notification are shown). In current Firefox versions, PAC download errors for a PAC applied via `proxy.settings` are not delivered by the engine to `proxy.onError` (Firefox logs them to the browser console and falls back to a direct connection) — this is a Firefox platform limitation, so the extension may not show a notification when a PAC file cannot be fetched.
 - Firefox's built-in proxy settings do not let extensions pass a username and password directly in the proxy parameters via `proxy.settings` — Firefox takes credentials from its password manager (see the `autoLogin` flag).
@@ -120,13 +121,13 @@ Until permission is granted, trying to apply a profile returns the `no-private-a
 Badge priority:
 
 1. Amber `!` — proxy settings are controlled by another extension or by policy (`controlled_by_other_extensions` / `not_controllable`).
-2. Red `!` — an error (`no-private-access`, `pac-error`, `set-failed`).
+2. Red `!` — an error (`no-private-access`, `pac-error`, `set-failed`, `api-unavailable`).
 3. Active profile's badge label on its color — the extension controls the proxy.
 4. Empty — Firefox manages the proxy, no active profile applied.
 
 The icon tooltip (title) shows the active profile's name or the reason for the current status/error.
 
-Notifications are shown without in-notification buttons (`notifications.onButtonClicked` is not implemented in Firefox): clicking a notification opens the onboarding page (if private-window access is missing) or the profile options page (if access is granted).
+Notifications are shown without in-notification buttons (`notifications.onButtonClicked` is not implemented in Firefox): clicking a notification opens the onboarding page (if private-window access is missing) or the profile options page (if access is granted). Identical error notifications are throttled for 60 seconds; the last shown notice is stored in `browser.storage.local` (`lastErrorNotice`), so the throttle also survives background script restarts.
 
 ## Profiles and value validation
 
@@ -134,7 +135,7 @@ On first run, three gray (`#808080`) starter profiles are created automatically 
 
 Supported modes:
 
-- **No proxy** (`none`) — direct connection. The extension keeps control of `proxy.settings` for the selected `none` value until you return control to the browser.
+- **No proxy** (`none`) — direct connection. The extension keeps control of `proxy.settings` for the selected `none` value until you return control to the browser. This is the only mode that does not use the exclusion list or the `autoLogin` flag (Firefox disables both when no proxy is used).
 - **Use system proxy settings** (`system`).
 - **Auto-detect (WPAD)** (`autoDetect`).
 - **Manual proxy configuration** (`manual`) — HTTP and/or SOCKS proxy (at least one of `http` or `socks` must be filled in):
@@ -142,18 +143,21 @@ Supported modes:
   - port 1–65535;
   - "Also use this proxy for HTTPS" (`httpProxyAll`) reuses the HTTP proxy for SSL (saved only when an HTTP proxy is set);
   - SOCKS v4/v5 (`socksVersion`); for v4, DNS proxying is forcibly disabled;
-  - "Proxy DNS through SOCKS (v5)" (`proxyDNS`);
-  - exclusion list ("No proxy for", `passthrough`) normalized into a comma-separated list (commas and line breaks are accepted as input separators);
-  - "Do not prompt for authentication if the password is saved" (`autoLogin`).
-- **Automatic proxy configuration URL (PAC)** (`autoConfig`) — `http://` or `https://` only (a non-empty valid URL with one of these schemes); also stores the `autoLogin` flag.
+  - "Proxy DNS through SOCKS (v5)" (`proxyDNS`).
+- **Automatic proxy configuration URL (PAC)** (`autoConfig`) — `http://` or `https://` only (a non-empty valid URL with one of these schemes).
 
-Simple modes (`none`, `system`, `autoDetect`) are normalized on save and store only their `proxyType` (without leftover manual-mode fields).
+For every mode except `none` (`system`, `autoDetect`, `manual`, `autoConfig`), the options page also shows:
+- the exclusion list ("No proxy for", `passthrough`), normalized into a comma-separated list (commas and line breaks are accepted as input separators); entries with control characters or spaces inside an entry are rejected; a `*` wildcard is allowed (the UI shows a reminder that it is a pattern);
+- "Do not prompt for authentication if the password is saved" (`autoLogin`).
+
+Firefox's own connection settings keep these two fields available for all modes except "No proxy", so the extension saves and passes them for `system`, `autoDetect` and `autoConfig` as well as `manual`. `none` stores only its `proxyType`.
 
 General rules: name — non-empty, up to 60 characters; badge label — 1–4 non-whitespace characters; color — `#rrggbb`. Re-applying an active PAC profile reloads the PAC file. All state-changing operations run sequentially (serialized in the background script) to prevent race conditions during rapid switching.
 
 ## Data storage and privacy
 
-- All data is stored locally in `browser.storage.local` under two keys: `state` (profiles, `activeProfileId`, `schemaVersion`) and `lastError` (last error).
+- All data is stored locally in `browser.storage.local` under three keys: `state` (profiles, `activeProfileId`, `schemaVersion`), `lastError` (last error) and `lastErrorNotice` (time and text of the last error notification, used only for the 60-second throttle).
+- When loading, `state` is normalized and re-saved if the normalized object differs from the stored one; the comparison uses `JSON.stringify`, so it is sensitive to property order and unexpected fields. This is harmless: the worst case is one extra rewrite of the normalized state, and the data itself is validated and cleaned.
 - The manifest declares `data_collection_permissions.required: ["none"]` — the extension collects and sends no user data or telemetry.
 - The extension requests no access to websites (`host_permissions` is absent) and makes no external network requests itself. The only network request related to its work is performed by Firefox itself when downloading the PAC file from the URL you entered in a PAC profile.
 - Requested permissions: `proxy` (read and change proxy settings), `storage` (store profiles locally) and `notifications` (notify about errors and missing private-window access). Permission to run in private windows is granted manually by the user in `about:addons`.
@@ -162,7 +166,8 @@ General rules: name — non-empty, up to 60 characters; badge label — 1–4 no
 
 ```bash
 npm start         # launch Firefox with the temporary extension (web-ext run --firefox=/usr/bin/firefox)
-npm test          # unit tests for the model and locales (node --test tests/*.test.mjs)
+npm test          # unit tests for the model, proxy rules, UI helpers and locales (node --test tests/*.test.mjs)
+npm run smoke     # headless Firefox smoke test: background.js loads, getState responds, system profile applies passthrough/autoLogin (skips if Firefox is missing)
 npm run lint      # web-ext lint
 npm run build     # web-ext build --overwrite-dest → web-ext-artifacts/
 npm run icons     # regenerate icons (pure Python, no dependencies)
@@ -172,14 +177,19 @@ npm run screenshots  # recapture AMO store screenshots (RU → store-assets/, EN
 Repository layout:
 
 ```
-manifest.json                 MV3 extension manifest (strict_min_version 142.0, default_locale ru)
-background.js                 background logic: apply/clear, control tracking, profiles, events
-lib/constants.js              constants, storage keys and default profile IDs
+manifest.json                 MV3 extension manifest (strict_min_version 142.0, default_locale en)
+background.js                 background entry point: registers event listeners and routes them
+lib/proxy-control.js          background logic: apply/clear, control tracking, profiles, event handlers
+lib/proxy-rules.js            pure proxy rules: PAC reload, control reconciliation, failure code mapping
+lib/notifications.js          desktop notifications and persisted error-notification throttling
+lib/ui-rpc.js                 shared UI helpers: runtime RPC, stateChanged subscription, onboarding tab
+lib/constants.js              constants, storage keys, error codes and default profile IDs
 lib/model.js                  pure model: validation, normalization, CRUD, profile cycling
 lib/store.js                  loading/saving state (storage.local)
 lib/i18n.js                   page localization via data-i18n* attributes
 lib/summary.js                short summary of profile settings
 lib/status-ui.js              status banners for the UI
+lib/util.js                   small shared helpers (text truncation)
 _locales/{ru,en}/messages.json UI strings (ru and en)
 styles/common.css             shared styles (light and dark themes via prefers-color-scheme)
 popup/                        popup (index.html, popup.css, popup.js)
@@ -187,9 +197,10 @@ options/                      profile management page (index.html, options.css, 
 onboarding/                   private-window access onboarding (index.html, onboarding.css, onboarding.js)
 icons/                        icons 16/32/48/96 px
 scripts/generate_icons.py     icon generator (stdlib Python)
+scripts/smoke_test.py         headless Firefox smoke test via Marionette (stdlib Python)
 scripts/capture_store_screenshots.py  UI screenshots for AMO via Marionette (stdlib Python)
 store-assets/                 AMO listing assets: 1280×800 PNG screenshots (RU and en/), captions.*.txt and description.en.txt
-tests/                        unit tests for model and locales (node:test)
+tests/                        unit tests for model, proxy rules, UI helpers and locales (node:test)
 package.json                  npm scripts and web-ext settings (webExt.ignoreFiles)
 README.md                     this English README (default version)
 README.ru.md                  Russian version of this README

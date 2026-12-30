@@ -18,14 +18,15 @@ Features
   - No proxy (direct connection)
   - Use system proxy settings
   - Auto-detect (WPAD)
-  - Manual proxy configuration: HTTP proxy and/or SOCKS v4/v5, optional "Also use this proxy for HTTPS", "Proxy DNS through SOCKS (v5)", a "No proxy for" exclusion list, and "Do not prompt for authentication if the password is saved"
+  - Manual proxy configuration: HTTP proxy and/or SOCKS v4/v5, optional "Also use this proxy for HTTPS" and "Proxy DNS through SOCKS (v5)"
   - Automatic proxy configuration URL (PAC) via http:// or https:// — clicking an already active PAC profile reloads the PAC file so you can apply updated rules right away
+- For every mode except "No proxy" (system, auto-detect, manual and PAC), you can also set a "No proxy for" exclusion list and "Do not prompt for authentication if the password is saved", just like in Firefox's own connection settings. Exclusion lists accept comma- or newline-separated entries and a * wildcard (the form reminds you that * is a pattern).
 - Popup with one-click switching, a status line, a checkmark next to the active profile, a Settings button and a "Return control to browser" button. Returning control releases the extension's hold on proxy settings and restores the proxy configuration Firefox had before the extension took over.
 - Keyboard shortcuts (customizable in about:addons → gear icon → Manage Extension Shortcuts):
   - Alt+Shift+P — open the popup
   - Alt+Shift+S — switch to the next profile in your list (or the first profile if none is active)
 - Full options page: create, edit, reorder and delete profiles. Reordering (↑ / ↓) sets the order used by Alt+Shift+S. Editing the active profile applies changes immediately; deleting the active profile switches to the "No proxy" profile (or the first remaining one).
-- Clear status indicators: the active profile's colored badge when this extension manages the proxy, an empty badge when Firefox itself is in control, an amber "!" when another extension or a policy controls proxy settings, and a red "!" with a desktop notification on errors (for example, if private-window permission is missing or applying settings fails).
+- Clear status indicators: the active profile's colored badge when this extension manages the proxy, an empty badge when Firefox itself is in control, an amber "!" when another extension or a policy controls proxy settings, and a red "!" with a desktop notification on errors (for example, if private-window permission is missing, applying settings fails or Firefox's proxy settings API cannot be read).
 - Interface in English and Russian, selected automatically from your Firefox display language.
 
 Restart and conflict behavior
@@ -39,6 +40,7 @@ Limitations worth knowing
 - Proxy, PAC and WPAD reachability is not actively tested by the extension. Firefox reports PAC download failures from proxy.settings only in the browser console rather than to extension error events; if a PAC file cannot be fetched, Firefox falls back according to its own rules, which can mean connecting directly without a notification from the extension.
 - Proxy addresses are entered as host:port (IPv6 in square brackets, e.g. [::1]:1080), without an http:// or socks5:// prefix. Firefox's built-in settings do not support separate username/password credentials for SOCKS proxies.
 - PAC profiles must use an http:// or https:// URL.
+- Identical error notifications are throttled to one per minute.
 
 Privacy and permissions
 

@@ -1,3 +1,4 @@
+import { ERROR_CODES } from "../lib/constants.js";
 import { localizeDocument, t } from "../lib/i18n.js";
 import {
   activeProfile,
@@ -6,6 +7,7 @@ import {
 } from "../lib/model.js";
 import { describeStatus, renderBanners } from "../lib/status-ui.js";
 import { summarizeProfile } from "../lib/summary.js";
+import { openOnboardingTab, rpc, subscribeStateChanged } from "../lib/ui-rpc.js";
 
 const PALETTE = [
   "#0a84ff",
@@ -33,6 +35,7 @@ const ERROR_FOCUS = {
   http: "f-http",
   socks: "f-socks",
   pacUrl: "f-pac",
+  passthrough: "f-passthrough",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -58,7 +61,9 @@ const $http = $("f-http");
 const $socks = $("f-socks");
 const $httpAll = $("f-http-all");
 const $proxyDns = $("f-proxy-dns");
+const $rowPassthrough = $("row-passthrough");
 const $passthrough = $("f-passthrough");
+const $passthroughWarning = $("passthrough-warning");
 const $pac = $("f-pac");
 const $rowAutoLogin = $("row-autologin");
 const $autoLogin = $("f-autologin");
@@ -70,12 +75,6 @@ let busy = false;
 let toastTimer = null;
 
 localizeDocument();
-
-async function rpc(type, payload = {}) {
-  const response = await browser.runtime.sendMessage({ type, ...payload });
-  if (!response) throw new Error(`No response for ${type}`);
-  return response;
-}
 
 function updateFrom(payload) {
   if (!payload) return;
@@ -93,12 +92,6 @@ function showToast(text, isError = false) {
   }, 4500);
 }
 
-function openOnboarding() {
-  browser.tabs
-    .create({ url: browser.runtime.getURL("onboarding/index.html") })
-    .catch((error) => console.error(error));
-}
-
 /* ---------- rendering ---------- */
 
 function render() {
@@ -106,7 +99,7 @@ function render() {
 
   renderBanners($banners, describeStatus(state, status), {
     onAction: (action) => {
-      if (action === "onboarding") openOnboarding();
+      if (action === "onboarding") openOnboardingTab();
     },
   });
 
@@ -217,9 +210,9 @@ async function handleDelete(id) {
     updateFrom(response);
     if (response.ok) {
       showToast(t("optionsDeleted"));
-    } else if (response.error === "last_profile") {
+    } else if (response.error === ERROR_CODES.LAST_PROFILE) {
       showToast(t("optionsErrorCannotDeleteLast"), true);
-    } else if (response.error === "profile_not_found") {
+    } else if (response.error === ERROR_CODES.PROFILE_NOT_FOUND) {
       showToast(t("err_profile_not_found"), true);
     } else {
       showToast(t("err_unknown"), true);
@@ -267,13 +260,24 @@ function updateSocksUI() {
   }
 }
 
+function updatePassthroughWarning() {
+  const entries = $passthrough.value
+    .split(/[\n,]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  $passthroughWarning.hidden = !entries.some((entry) => entry.includes("*"));
+}
+
 function updateModeUI() {
   const mode = getMode();
+  const isNone = mode === "none";
   $groupManual.hidden = mode !== "manual";
   $groupAutoConfig.hidden = mode !== "autoConfig";
-  $rowAutoLogin.hidden = !(mode === "manual" || mode === "autoConfig");
+  $rowPassthrough.hidden = isNone;
+  $rowAutoLogin.hidden = isNone;
   $modeHint.textContent = t(MODE_HINT_KEYS[mode] || "optionsModeManualHint");
   updateSocksUI();
+  updatePassthroughWarning();
 }
 
 function clearErrors() {
@@ -406,10 +410,11 @@ function readForm() {
     settings.socks = $socks.value;
     settings.socksVersion = getSocksVersion();
     settings.proxyDNS = $proxyDns.checked;
-    settings.passthrough = $passthrough.value;
-    settings.autoLogin = $autoLogin.checked;
   } else if (mode === "autoConfig") {
     settings.autoConfigUrl = $pac.value;
+  }
+  if (mode !== "none") {
+    settings.passthrough = $passthrough.value;
     settings.autoLogin = $autoLogin.checked;
   }
   const draft = {
@@ -428,6 +433,7 @@ for (const radio of $form.querySelectorAll('input[name="mode"]')) {
 for (const radio of $form.querySelectorAll('input[name="socksVersion"]')) {
   radio.addEventListener("change", updateSocksUI);
 }
+$passthrough.addEventListener("input", updatePassthroughWarning);
 
 $form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -477,7 +483,7 @@ $addProfile.addEventListener("click", () => {
   render();
 });
 
-$openOnboarding.addEventListener("click", openOnboarding);
+$openOnboarding.addEventListener("click", openOnboardingTab);
 
 /* ---------- external updates ---------- */
 
@@ -495,11 +501,7 @@ function applyExternalUpdate(payload) {
   render();
 }
 
-browser.runtime.onMessage.addListener((message) => {
-  if (message && message.type === "stateChanged") {
-    applyExternalUpdate(message);
-  }
-});
+subscribeStateChanged(applyExternalUpdate);
 
 async function refreshState() {
   if (busy) return;

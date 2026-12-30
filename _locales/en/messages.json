@@ -84,6 +84,15 @@
       }
     }
   },
+  "summaryPassthrough": {
+    "message": "Bypass: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1",
+        "example": "localhost, .corp.local"
+      }
+    }
+  },
   "popupReturnControl": {
     "message": "Return control to browser"
   },
@@ -114,6 +123,9 @@
   "statusBrowserManaged": {
     "message": "Proxy settings are managed by the browser"
   },
+  "statusApiError": {
+    "message": "Could not read proxy settings"
+  },
   "statusOtherExtension": {
     "message": "Proxy settings are controlled by another extension"
   },
@@ -128,6 +140,9 @@
   },
   "error_no_access": {
     "message": "No access to private windows."
+  },
+  "error_api": {
+    "message": "Could not read proxy settings through the browser API."
   },
   "error_unknown": {
     "message": "Unknown error."
@@ -258,6 +273,9 @@
   "optionsPassthroughHint": {
     "message": "Comma-separated. The browser never proxies localhost, 127.0.0.1 and [::1]."
   },
+  "optionsPassthroughWildcardWarning": {
+    "message": "The * character is a wildcard: make sure it does not bypass the proxy for unwanted sites."
+  },
   "optionsFieldPacUrl": {
     "message": "PAC file URL"
   },
@@ -335,6 +353,9 @@
   },
   "err_proxy_required": {
     "message": "Enter an HTTP proxy or a SOCKS proxy."
+  },
+  "err_passthrough_invalid": {
+    "message": "Use a comma-separated host list without spaces inside an entry or control characters."
   },
   "err_mode_invalid": {
     "message": "Unknown proxy mode."

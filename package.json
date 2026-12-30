@@ -6,6 +6,7 @@
   "description": "Firefox extension: quickly switch built-in proxy settings with profiles and a keyboard shortcut.",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "smoke": "python3 scripts/smoke_test.py",
     "lint": "web-ext lint",
     "start": "web-ext run --firefox=/usr/bin/firefox",
     "build": "web-ext build --overwrite-dest",
