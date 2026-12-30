@@ -1,4 +1,4 @@
-What's new in version 0.1.2:
+What's new in version 0.1.3:
 
 - The "No proxy for" exclusion list and "Do not prompt for authentication if the password is saved" are now available in every mode except "No proxy" (system, auto-detect WPAD, manual proxy and PAC), matching Firefox's own connection settings.
 - Exclusion lists are validated on save: control characters and spaces inside an entry are rejected, and a * wildcard shows a reminder that it is a pattern.

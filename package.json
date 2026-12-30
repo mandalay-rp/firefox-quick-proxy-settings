@@ -1,6 +1,6 @@
 {
   "name": "quick-proxy-settings",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "type": "module",
   "description": "Firefox extension: quickly switch built-in proxy settings with profiles and a keyboard shortcut.",
