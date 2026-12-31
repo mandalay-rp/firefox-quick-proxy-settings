@@ -225,7 +225,7 @@ README.ru.md                  русская версия этого README
 
 ```bash
 npm run build
-# → web-ext-artifacts/quick-proxy-settings-0.1.5.zip
+# → web-ext-artifacts/quick-proxy-settings-0.1.6.zip
 ```
 
 Имя файла берётся из `manifest.json` (`version`). В архив входят только файлы, необходимые для работы расширения (код, стили, иконки, `_locales`, `manifest.json`): `README*.md`, `tests/`, `scripts/`, `store-assets/`, `package.json` и `web-ext-artifacts/` исключены через `webExt.ignoreFiles` в `package.json`.
@@ -263,7 +263,7 @@ web-ext sign --source-dir . --channel unlisted \
 
 Готовый текст полного описания на английском для поля Full description (обычный текст без Markdown, с пояснением разрешений и ограничений) лежит в `store-assets/description.en.txt`.
 
-Черновики заметок к выпуску текущей версии (`0.1.5`) для поля «Примечания к выпуску» / Release notes лежат в `store-assets/release-notes.ru.txt` и `store-assets/release-notes.en.txt` (обычный текст, по одному файлу на язык листинга).
+Черновики заметок к выпуску текущей версии (`0.1.6`) для поля «Примечания к выпуску» / Release notes лежат в `store-assets/release-notes.ru.txt` и `store-assets/release-notes.en.txt` (обычный текст, по одному файлу на язык листинга).
 
 #### Скриншоты для страницы дополнения
 

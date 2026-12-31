@@ -225,7 +225,7 @@ Build the archive:
 
 ```bash
 npm run build
-# → web-ext-artifacts/quick-proxy-settings-0.1.5.zip
+# → web-ext-artifacts/quick-proxy-settings-0.1.6.zip
 ```
 
 The file name comes from `manifest.json` (`version`). The archive contains only the files needed to run the extension (code, styles, icons, `_locales`, `manifest.json`): `README*.md`, `tests/`, `scripts/`, `store-assets/`, `package.json` and `web-ext-artifacts/` are excluded via `webExt.ignoreFiles` in `package.json`.
@@ -263,7 +263,7 @@ The first public version goes through review (from a few hours to several days).
 
 A ready-made English full description for the Full description field (plain text without Markdown, explaining permissions and limitations) is stored in `store-assets/description.en.txt`.
 
-Draft plain-text release notes for the current version (`0.1.5`) for the "Release notes" field are in `store-assets/release-notes.en.txt` and `store-assets/release-notes.ru.txt` (one per listing language).
+Draft plain-text release notes for the current version (`0.1.6`) for the "Release notes" field are in `store-assets/release-notes.en.txt` and `store-assets/release-notes.ru.txt` (one per listing language).
 
 #### Screenshots for the add-on page
 

@@ -1,8 +1,7 @@
-What's new in version 0.1.5:
+What's new in version 0.1.6:
 
 - Added a "Reload PAC" button in the popup and options page for an active PAC profile; clicking the active PAC profile again in the popup also reloads the PAC file, even when the URL and other proxy settings already match Firefox's stored values.
 - The options page can now duplicate profiles and export/import them as a JSON backup file.
 - If applying proxy settings fails, the extension tries to restore the previously active profile (or releases partial control) instead of leaving the browser in an undefined state.
 - The onboarding page checks private-window access automatically when you return to its tab; action errors are now visible in the popup and onboarding, and repeated notifications of any type are throttled for 60 seconds.
 - Accessibility improvements: action button labels include the profile name, the status line is announced by assistive technology, and focus returns after closing the profile editor.
-- Added unit tests for the background logic, a shared Marionette helper with dynamic ports, a dark-theme contrast check in the smoke test, and CI.
