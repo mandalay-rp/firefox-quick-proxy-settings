@@ -141,7 +141,7 @@ def main():
         print("SKIP: Firefox is not installed (smoke test needs a local Firefox)")
         return 0
 
-    profile_dir = tempfile.mkdtemp(prefix="ffqps-smoke-", dir="/tmp/opencode")
+    profile_dir = tempfile.mkdtemp(prefix="ffqps-smoke-")
     port = int(os.environ.get("QPS_MARIONETTE_PORT", "0")) or find_free_port()
     proc = None
     mn = None

@@ -679,7 +679,7 @@ def main():
         default_out = os.path.join(default_out, args.lang)
     out_dir = os.path.abspath(args.out or default_out)
 
-    profile_dir = tempfile.mkdtemp(prefix="ffqps-shots-", dir="/tmp/opencode")
+    profile_dir = tempfile.mkdtemp(prefix="ffqps-shots-")
     port = args.port or find_free_port()
     try:
         Runner(args.lang, port, profile_dir).run(out_dir)
