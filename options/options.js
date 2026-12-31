@@ -156,6 +156,24 @@ function render() {
     down.disabled = busy || index === state.profiles.length - 1;
     down.addEventListener("click", () => handleMove(profile.id, "down"));
 
+    const isActivePac = Boolean(
+      active &&
+        active.id === profile.id &&
+        profile.settings &&
+        profile.settings.proxyType === "autoConfig",
+    );
+    if (isActivePac) {
+      const refresh = document.createElement("button");
+      refresh.type = "button";
+      refresh.className = "btn";
+      refresh.textContent = t("popupRefreshPac");
+      refresh.title = t("popupRefreshPacHint");
+      refresh.setAttribute("aria-label", `${t("popupRefreshPac")}: ${profile.name}`);
+      refresh.disabled = busy;
+      refresh.addEventListener("click", () => handleRefreshPac(profile.id));
+      actions.append(refresh);
+    }
+
     const edit = document.createElement("button");
     edit.type = "button";
     edit.className = "btn";
@@ -180,6 +198,27 @@ function render() {
 }
 
 /* ---------- profile actions ---------- */
+
+async function handleRefreshPac(id) {
+  if (busy) return;
+  busy = true;
+  render();
+  try {
+    const response = await rpc("apply", { profileId: id });
+    updateFrom(response);
+    if (response.ok) {
+      showToast(t("optionsPacReloaded"));
+    } else {
+      showToast(t("optionsPacReloadFailed"), true);
+    }
+  } catch (error) {
+    console.error(error);
+    showToast(t("err_unknown"), true);
+  } finally {
+    busy = false;
+    render();
+  }
+}
 
 async function handleMove(id, direction) {
   if (busy) return;

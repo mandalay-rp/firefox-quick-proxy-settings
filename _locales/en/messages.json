@@ -97,7 +97,7 @@
     "message": "Return control to browser"
   },
   "popupReapplyHint": {
-    "message": "Click to re-apply the profile (reloads PAC)"
+    "message": "Click to re-apply the profile"
   },
   "popupConflict": {
     "message": "Proxy settings are controlled by another extension. Select a profile to try again."
@@ -283,7 +283,7 @@
     "message": "https://example.com/proxy.pac"
   },
   "optionsPacHint": {
-    "message": "Re-applying the active profile reloads the PAC file."
+    "message": "The “Reload PAC” button on the active profile fetches the PAC file again."
   },
   "optionsFieldAutoLogin": {
     "message": "Do not prompt for authentication if the password is saved"
@@ -410,5 +410,20 @@
   },
   "commonSettings": {
     "message": "Settings"
+  },
+  "popupReapplyPacHint": {
+    "message": "Click to re-apply the profile and reload the PAC file"
+  },
+  "popupRefreshPac": {
+    "message": "Reload PAC"
+  },
+  "popupRefreshPacHint": {
+    "message": "Fetch the PAC file from the profile URL again"
+  },
+  "optionsPacReloaded": {
+    "message": "Reloading the PAC file."
+  },
+  "optionsPacReloadFailed": {
+    "message": "Could not reload the PAC file."
   }
 }

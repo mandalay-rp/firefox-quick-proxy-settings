@@ -7,6 +7,7 @@ import { openOnboardingTab, rpc, subscribeStateChanged } from "../lib/ui-rpc.js"
 const $profiles = document.getElementById("profiles");
 const $banners = document.getElementById("banners");
 const $statusLine = document.getElementById("status-line");
+const $refreshPac = document.getElementById("refresh-pac");
 const $openOptions = document.getElementById("open-options");
 const $clearProxy = document.getElementById("clear-proxy");
 
@@ -32,6 +33,9 @@ function render() {
   });
 
   const active = status.controlledByUs ? activeProfile(state) : null;
+  const activeIsPac = Boolean(
+    active && active.settings && active.settings.proxyType === "autoConfig",
+  );
 
   if (active) {
     $statusLine.textContent = t("statusActiveProfile", [active.name]);
@@ -57,7 +61,11 @@ function render() {
     button.disabled = busy;
     if (isActive) {
       button.setAttribute("aria-current", "true");
-      button.title = t("popupReapplyHint");
+      button.title = t(
+        profile.settings.proxyType === "autoConfig"
+          ? "popupReapplyPacHint"
+          : "popupReapplyHint",
+      );
     }
 
     const chip = document.createElement("span");
@@ -95,6 +103,9 @@ function render() {
     $profiles.appendChild(li);
   }
 
+  $refreshPac.hidden = !activeIsPac;
+  $refreshPac.disabled = busy || !activeIsPac;
+  $refreshPac.title = t("popupRefreshPacHint");
   $clearProxy.disabled = busy || !status.controlledByUs;
 }
 
@@ -111,6 +122,12 @@ async function handleApply(profileId) {
     render();
   }
 }
+
+$refreshPac.addEventListener("click", () => {
+  const active = status && status.controlledByUs ? activeProfile(state) : null;
+  if (!active || active.settings.proxyType !== "autoConfig") return;
+  handleApply(active.id);
+});
 
 $clearProxy.addEventListener("click", async () => {
   if (busy) return;

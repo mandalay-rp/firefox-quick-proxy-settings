@@ -4,7 +4,10 @@
 Launches an isolated temporary Firefox profile over Marionette (Python stdlib
 only, no selenium), installs the extension from the repository root as a
 temporary add-on, opens the popup page and verifies that the background script
-answers the getState RPC with a valid state/status payload.
+answers the getState RPC with a valid state/status payload. Also applies a
+system profile and checks that the Reload PAC buttons in the popup and options
+page reload an active PAC profile even when Firefox's own proxy prefs already
+match the profile.
 
 Usage:
     python3 scripts/smoke_test.py
@@ -18,10 +21,35 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXT_ID = "quick-proxy-settings@dalay.local"
+PAC_REQUESTS = []
+PAC_LOCK = threading.Lock()
+
+
+class PacHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        with PAC_LOCK:
+            PAC_REQUESTS.append(self.path)
+        body = b'function FindProxyForURL(url, host) { return "DIRECT"; }\n'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ns-proxy-autoconfig")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+def pac_request_count():
+    with PAC_LOCK:
+        return len(PAC_REQUESTS)
 
 
 class Marionette:
@@ -109,8 +137,13 @@ def main():
     port = 2837
     proc = None
     mn = None
+    pac_server = None
     log_path = os.path.join(profile_dir, "firefox.log")
     try:
+        pac_server = ThreadingHTTPServer(("127.0.0.1", 0), PacHandler)
+        pac_port = pac_server.server_address[1]
+        pac_url = f"http://127.0.0.1:{pac_port}/proxy.pac"
+        threading.Thread(target=pac_server.serve_forever, daemon=True).start()
         prefs = [
             'user_pref("browser.shell.checkDefaultBrowser", false);',
             'user_pref("browser.startup.homepage_override.mstone", "ignore");',
@@ -122,6 +155,8 @@ def main():
             'user_pref("extensions.update.enabled", false);',
             'user_pref("toolkit.telemetry.enabled", false);',
             'user_pref("browser.startup.page", 0);',
+            'user_pref("network.proxy.type", 2);',
+            f'user_pref("network.proxy.autoconfig_url", "{pac_url}");',
             f'user_pref("marionette.port", {port});',
         ]
         with open(os.path.join(profile_dir, "user.js"), "w", encoding="utf-8") as fh:
@@ -315,10 +350,111 @@ def main():
         if cleared.get("state", {}).get("activeProfileId") is not None:
             raise RuntimeError(f"activeProfileId was not cleared: {cleared.get('state')}")
 
+        # Firefox's underlying prefs already point at this exact PAC URL (see
+        # user.js above), so clear()+set() would be a no-op for the PAC manager.
+        # The extension must still force a fresh fetch when re-applying it.
+        pac_profile = {
+            "id": "smoke-pac",
+            "name": "Smoke PAC",
+            "badge": "PAC",
+            "color": "#bf5af2",
+            "settings": {
+                "proxyType": "autoConfig",
+                "autoConfigUrl": pac_url,
+                "passthrough": "",
+                "autoLogin": False,
+            },
+        }
+        mn.content(
+            """
+            return browser.storage.local.set({
+              state: {
+                schemaVersion: 1,
+                activeProfileId: null,
+                profiles: [arguments[0]],
+              },
+            });
+            """,
+            [pac_profile],
+        )
+        applied_pac = mn.content(
+            "return browser.runtime.sendMessage({ type: 'apply', profileId: 'smoke-pac' });"
+        )
+        if not applied_pac or applied_pac.get("ok") is not True:
+            raise RuntimeError(f"PAC apply failed: {applied_pac}")
+        for _ in range(40):
+            visible = mn.content(
+                """
+                const b = document.getElementById('refresh-pac');
+                return !!(b && !b.hidden && !b.disabled);
+                """
+            )
+            if visible:
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("Reload PAC button is not visible for the active PAC profile")
+        before_reload = pac_request_count()
+        mn.content("document.getElementById('refresh-pac').click(); return true;")
+        for _ in range(60):
+            if pac_request_count() > before_reload:
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("the Reload PAC button did not fetch the PAC file again")
+        pac_current = mn.content(
+            """
+            return (async () => {
+              const current = await browser.proxy.settings.get({});
+              return { level: current.levelOfControl, value: current.value };
+            })();
+            """
+        )
+        if pac_current.get("level") != "controlled_by_this_extension":
+            raise RuntimeError(f"unexpected PAC levelOfControl: {pac_current}")
+        pac_value = pac_current.get("value") or {}
+        if pac_value.get("proxyType") != "autoConfig" or pac_value.get("autoConfigUrl") != pac_url:
+            raise RuntimeError(f"PAC URL was not restored after reload: {pac_value}")
+
+        # The options page exposes the same reload action for an active PAC profile.
+        mn.call("WebDriver:Navigate", {"url": f"moz-extension://{info['host']}/options/index.html"})
+        for _ in range(80):
+            if mn.content("return document.readyState;") == "complete":
+                break
+            time.sleep(0.1)
+        for _ in range(40):
+            options_ready = mn.content(
+                """
+                const button = Array.from(document.querySelectorAll('.profile-actions button'))
+                  .find(el => !el.disabled && (el.textContent === 'Reload PAC' || el.textContent === 'Обновить PAC'));
+                if (!button) return false;
+                window.__qpsReloadPacButton = button;
+                return true;
+                """
+            )
+            if options_ready:
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("Reload PAC button is not visible on the options page for the active PAC profile")
+        before_options_reload = pac_request_count()
+        mn.content("window.__qpsReloadPacButton.click(); return true;")
+        for _ in range(60):
+            if pac_request_count() > before_options_reload:
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("the options page Reload PAC button did not fetch the PAC file again")
+
+        cleared_pac = mn.content("return browser.runtime.sendMessage({ type: 'clear' });")
+        if not cleared_pac or cleared_pac.get("ok") is not True:
+            raise RuntimeError(f"PAC clear failed: {cleared_pac}")
+
         print(
             "PASS: background.js loaded, getState returned "
             f"{len(state['profiles'])} profiles, levelOfControl={status['levelOfControl']}; "
-            "apply passed passthrough/autoLogin for system mode and clear released control"
+            "apply passed passthrough/autoLogin for system mode, clear released control, "
+            "and Reload PAC in popup and options forced a fresh PAC fetch"
         )
         return 0
     except Exception as error:
@@ -340,6 +476,9 @@ def main():
                 proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 proc.kill()
+        if pac_server:
+            pac_server.shutdown()
+            pac_server.server_close()
         shutil.rmtree(profile_dir, ignore_errors=True)
 
 

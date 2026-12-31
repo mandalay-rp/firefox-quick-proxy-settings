@@ -19,9 +19,9 @@ Features
   - Use system proxy settings
   - Auto-detect (WPAD)
   - Manual proxy configuration: HTTP proxy and/or SOCKS v4/v5, optional "Also use this proxy for HTTPS" and "Proxy DNS through SOCKS (v5)"
-  - Automatic proxy configuration URL (PAC) via http:// or https:// — clicking an already active PAC profile reloads the PAC file so you can apply updated rules right away
+  - Automatic proxy configuration URL (PAC) via http:// or https:// — use the "Reload PAC" button in the popup or options page (or click the active PAC profile again) to fetch updated PAC rules right away, like the Reload button in Firefox's own connection settings
 - For every mode except "No proxy" (system, auto-detect, manual and PAC), you can also set a "No proxy for" exclusion list and "Do not prompt for authentication if the password is saved", just like in Firefox's own connection settings. Exclusion lists accept comma- or newline-separated entries and a * wildcard (the form reminds you that * is a pattern).
-- Popup with one-click switching, a status line, a checkmark next to the active profile, a Settings button and a "Return control to browser" button. Returning control releases the extension's hold on proxy settings and restores the proxy configuration Firefox had before the extension took over.
+- Popup with one-click switching, a status line, a checkmark next to the active profile, a "Reload PAC" button for an active PAC profile, a Settings button and a "Return control to browser" button. Returning control releases the extension's hold on proxy settings and restores the proxy configuration Firefox had before the extension took over.
 - Keyboard shortcuts (customizable in about:addons → gear icon → Manage Extension Shortcuts):
   - Alt+Shift+P — open the popup
   - Alt+Shift+S — switch to the next profile in your list (or the first profile if none is active)

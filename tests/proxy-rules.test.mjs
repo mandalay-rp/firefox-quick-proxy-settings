@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { ERROR_CODES } from "../lib/constants.js";
 import {
   applyFailureCode,
+  buildPacReloadUrl,
   reconcileActiveProfile,
   shouldForcePacReload,
 } from "../lib/proxy-rules.js";
@@ -59,6 +60,24 @@ test("shouldForcePacReload: true only when re-applying the same active PAC URL",
   assert.equal(
     shouldForcePacReload(state, { ...proxy, value: null }, pacProfile),
     false,
+  );
+});
+
+test("buildPacReloadUrl: adds a temporary fragment without changing the server URL", () => {
+  const base = "https://example.com/proxy.pac?v=2";
+  const reload = buildPacReloadUrl(base, 123);
+  assert.equal(reload, `${base}#qps-reload-123`);
+  assert.notEqual(reload, base);
+  assert.equal(reload.split("#")[0], base);
+
+  // An existing fragment is replaced with the reload marker and never reaches the server.
+  const withHash = "https://example.com/proxy.pac?v=2#section";
+  assert.equal(buildPacReloadUrl(withHash, 42), "https://example.com/proxy.pac?v=2#qps-reload-42");
+
+  // Marker characters are URL-encoded so any nonce keeps a valid fragment.
+  assert.equal(
+    buildPacReloadUrl("https://example.com/proxy.pac", "a b"),
+    "https://example.com/proxy.pac#qps-reload-a%20b",
   );
 });
 

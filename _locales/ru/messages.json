@@ -97,7 +97,7 @@
     "message": "Вернуть управление браузеру"
   },
   "popupReapplyHint": {
-    "message": "Нажмите, чтобы применить профиль заново (обновит PAC)"
+    "message": "Нажмите, чтобы применить профиль заново"
   },
   "popupConflict": {
     "message": "Прокси-настройками управляет другое расширение. Выберите профиль, чтобы попробовать снова."
@@ -283,7 +283,7 @@
     "message": "https://example.com/proxy.pac"
   },
   "optionsPacHint": {
-    "message": "Повторное применение активного профиля заново загружает PAC-файл."
+    "message": "Кнопка «Обновить PAC» у активного профиля заново загружает PAC-файл."
   },
   "optionsFieldAutoLogin": {
     "message": "Не запрашивать аутентификацию, если пароль сохранён"
@@ -410,5 +410,20 @@
   },
   "commonSettings": {
     "message": "Настройки"
+  },
+  "popupReapplyPacHint": {
+    "message": "Нажмите, чтобы применить профиль заново и обновить PAC-файл"
+  },
+  "popupRefreshPac": {
+    "message": "Обновить PAC"
+  },
+  "popupRefreshPacHint": {
+    "message": "Заново загрузить PAC-файл по URL профиля"
+  },
+  "optionsPacReloaded": {
+    "message": "PAC-файл перезагружается."
+  },
+  "optionsPacReloadFailed": {
+    "message": "Не удалось перезагрузить PAC-файл."
   }
 }

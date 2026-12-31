@@ -33,7 +33,7 @@ This is not a proxy service and not a VPN: the extension does not open connectio
 
 - Profiles with a name (up to 60 characters), a badge label (1–4 characters) and a color (`#rrggbb`).
 - Five proxy modes: no proxy (direct), system proxy settings, auto-detect (WPAD), manual HTTP/SOCKS proxy, and a PAC file from an HTTP(S) URL.
-- Popup with the profile list, current status, a checkmark on the active profile, a Settings button and a "Return control to browser" button.
+- Popup with the profile list, current status, a checkmark on the active profile, a "Reload PAC" button for an active PAC profile, a Settings button and a "Return control to browser" button.
 - Options page to create, edit, delete and reorder profiles.
 - Keyboard shortcuts:
   - `Alt+Shift+P` — open the popup;
@@ -56,6 +56,7 @@ This is not a proxy service and not a VPN: the extension does not open connectio
 - Tracking external changes: subscribing to `browser.proxy.settings.onChange` (and checking the control level before operations) clears `activeProfileId` whenever proxy settings stop being controlled by the extension — for example when reset manually in Firefox network settings or taken over by another extension. The extension does not try to force control back during a session.
 - If reading proxy settings through `browser.proxy.settings.get()` fails, the extension reports an `api-unavailable` error in the UI and keeps `activeProfileId` unchanged instead of pretending the browser is in control of the proxy.
 - Proxy, PAC and WPAD reachability is not actively checked.
+- The Firefox extension API has no direct PAC reload call (`reloadPAC`). The "Reload PAC" button briefly adds a unique fragment (`#qps-reload-…`, which is never sent to the server) to the PAC URL and then restores the original URL: Firefox sees changed settings and re-fetches the file even when the URL and all other proxy settings already match the stored ones. As a result, a manual reload may cause two requests to the PAC server.
 - `browser.proxy.onError` is used to notify about proxy errors that Firefox delivers to extensions (the message is saved to `lastError`, a red `!` badge and a notification are shown). In current Firefox versions, PAC download errors for a PAC applied via `proxy.settings` are not delivered by the engine to `proxy.onError` (Firefox logs them to the browser console and falls back to a direct connection) — this is a Firefox platform limitation, so the extension may not show a notification when a PAC file cannot be fetched.
 - Firefox's built-in proxy settings do not let extensions pass a username and password directly in the proxy parameters via `proxy.settings` — Firefox takes credentials from its password manager (see the `autoLogin` flag).
 
@@ -97,7 +98,8 @@ Until permission is granted, trying to apply a profile returns the `no-private-a
 
 ### Popup
 
-- Clicking a profile row applies it; clicking the already active profile re-applies its settings (for a PAC profile re-applying runs `clear()` + `set()` so that Firefox actually reloads the PAC file).
+- Clicking a profile row applies it; clicking the already active profile re-applies its settings, and for a PAC profile that reloads the PAC file.
+- When a PAC profile is active, the popup shows a "Reload PAC" button that fetches the PAC file again, like the Reload button in Firefox's own connection settings.
 - The active profile is marked with a checkmark and a blue outline.
 - The "Return control to browser" button clears the extension's settings and returns control to Firefox (enabled only while the extension controls the proxy).
 - The "Settings" button opens the profile management page.
@@ -110,7 +112,7 @@ Until permission is granted, trying to apply a profile returns the `no-private-a
 
 ### Options page
 
-- Profile list with badge label, name, short summary of settings, an "active" tag on the current one, and `↑`, `↓`, "Edit" and "Delete" buttons.
+- Profile list with badge label, name, short summary of settings, an "active" tag on the current one, and `↑`, `↓`, "Edit" and "Delete" buttons. An active PAC profile also gets a "Reload PAC" button.
 - The order of profiles defines the cycling order for `Alt+Shift+S`.
 - Saving edits to the active profile applies the new settings immediately.
 - Deleting the active profile applies the built-in initial direct-connection profile ("No proxy", created on first run) if it is still in the list, and otherwise the first remaining profile. The last remaining profile cannot be deleted.
@@ -152,7 +154,7 @@ For every mode except `none` (`system`, `autoDetect`, `manual`, `autoConfig`), t
 
 Firefox's own connection settings keep these two fields available for all modes except "No proxy", so the extension saves and passes them for `system`, `autoDetect` and `autoConfig` as well as `manual`. `none` stores only its `proxyType`.
 
-General rules: name — non-empty, up to 60 characters; badge label — 1–4 non-whitespace characters; color — `#rrggbb`. Re-applying an active PAC profile reloads the PAC file. All state-changing operations run sequentially (serialized in the background script) to prevent race conditions during rapid switching.
+General rules: name — non-empty, up to 60 characters; badge label — 1–4 non-whitespace characters; color — `#rrggbb`. The "Reload PAC" button and re-applying an active PAC profile reload the PAC file. All state-changing operations run sequentially (serialized in the background script) to prevent race conditions during rapid switching.
 
 ## Data storage and privacy
 
@@ -167,7 +169,7 @@ General rules: name — non-empty, up to 60 characters; badge label — 1–4 no
 ```bash
 npm start         # launch Firefox with the temporary extension (web-ext run --firefox=/usr/bin/firefox)
 npm test          # unit tests for the model, proxy rules, UI helpers and locales (node --test tests/*.test.mjs)
-npm run smoke     # headless Firefox smoke test: background.js loads, getState responds, system profile applies passthrough/autoLogin (skips if Firefox is missing)
+npm run smoke     # headless Firefox smoke test: background.js loads, getState responds, system profile applies passthrough/autoLogin, active PAC profile reloads (skips if Firefox is missing)
 npm run lint      # web-ext lint
 npm run build     # web-ext build --overwrite-dest → web-ext-artifacts/
 npm run icons     # regenerate icons (pure Python, no dependencies)
@@ -212,7 +214,7 @@ Build the archive:
 
 ```bash
 npm run build
-# → web-ext-artifacts/quick-proxy-settings-0.1.3.zip
+# → web-ext-artifacts/quick-proxy-settings-0.1.4.zip
 ```
 
 The file name comes from `manifest.json` (`version`). The archive contains only the files needed to run the extension (code, styles, icons, `_locales`, `manifest.json`): `README*.md`, `tests/`, `scripts/`, `store-assets/`, `package.json` and `web-ext-artifacts/` are excluded via `webExt.ignoreFiles` in `package.json`.
@@ -250,7 +252,7 @@ The first public version goes through review (from a few hours to several days).
 
 A ready-made English full description for the Full description field (plain text without Markdown, explaining permissions and limitations) is stored in `store-assets/description.en.txt`.
 
-Draft plain-text release notes for the current version (`0.1.3`) for the "Release notes" field are in `store-assets/release-notes.en.txt` and `store-assets/release-notes.ru.txt` (one per listing language).
+Draft plain-text release notes for the current version (`0.1.4`) for the "Release notes" field are in `store-assets/release-notes.en.txt` and `store-assets/release-notes.ru.txt` (one per listing language).
 
 #### Screenshots for the add-on page
 
