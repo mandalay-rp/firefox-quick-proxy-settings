@@ -1,5 +1,11 @@
 # quick-proxy-settings
 
+[![CI](https://github.com/mandalay-rp/firefox-quick-proxy-settings/actions/workflows/ci.yml/badge.svg)](https://github.com/mandalay-rp/firefox-quick-proxy-settings/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/package-json/v/mandalay-rp/firefox-quick-proxy-settings)](https://github.com/mandalay-rp/firefox-quick-proxy-settings/blob/main/manifest.json)
+![Firefox 142+](https://img.shields.io/badge/Firefox-142%2B-ff7139?logo=firefoxbrowser&logoColor=white)
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-6b5bff)
+[![AMO version](https://img.shields.io/amo/v/quick-proxy-settings)](https://addons.mozilla.org/firefox/addon/quick-proxy-settings/)
+
 **English** · [Русский](README.ru.md)
 
 A Firefox extension that quickly switches Firefox's **built-in proxy settings** between predefined profiles — from the toolbar popup, the options page, or a keyboard shortcut.

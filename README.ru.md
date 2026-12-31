@@ -1,5 +1,11 @@
 # quick-proxy-settings
 
+[![CI](https://github.com/mandalay-rp/firefox-quick-proxy-settings/actions/workflows/ci.yml/badge.svg)](https://github.com/mandalay-rp/firefox-quick-proxy-settings/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/package-json/v/mandalay-rp/firefox-quick-proxy-settings)](https://github.com/mandalay-rp/firefox-quick-proxy-settings/blob/main/manifest.json)
+![Firefox 142+](https://img.shields.io/badge/Firefox-142%2B-ff7139?logo=firefoxbrowser&logoColor=white)
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-6b5bff)
+[![AMO version](https://img.shields.io/amo/v/quick-proxy-settings)](https://addons.mozilla.org/firefox/addon/quick-proxy-settings/)
+
 [English](README.md) · **Русский**
 
 Расширение для Firefox, которое позволяет быстро переключать **встроенные настройки прокси браузера** по заранее созданным профилям — из попапа, страницы настроек или горячей клавишей.
