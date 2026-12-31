@@ -14,6 +14,7 @@ const $clearProxy = document.getElementById("clear-proxy");
 let state = null;
 let status = null;
 let busy = false;
+let actionError = "";
 
 localizeDocument();
 
@@ -21,12 +22,24 @@ function updateFrom(payload) {
   if (!payload) return;
   if (payload.state) state = payload.state;
   if (payload.status) status = payload.status;
+  actionError = "";
 }
 
 function render() {
-  if (!state || !status) return;
+  if (!state || !status) {
+    const banners = actionError ? [{ kind: "error", text: actionError }] : [];
+    renderBanners($banners, banners, {});
+    $statusLine.textContent = actionError;
+    $profiles.replaceChildren();
+    $refreshPac.hidden = true;
+    $refreshPac.disabled = true;
+    $clearProxy.disabled = true;
+    return;
+  }
 
-  renderBanners($banners, describeStatus(state, status), {
+  const banners = describeStatus(state, status);
+  if (actionError) banners.push({ kind: "error", text: actionError });
+  renderBanners($banners, banners, {
     onAction: (action) => {
       if (action === "onboarding") openOnboardingTab();
     },
@@ -112,11 +125,13 @@ function render() {
 async function handleApply(profileId) {
   if (busy) return;
   busy = true;
+  actionError = "";
   render();
   try {
     updateFrom(await rpc("apply", { profileId }));
   } catch (error) {
     console.error(error);
+    actionError = t("err_unknown");
   } finally {
     busy = false;
     render();
@@ -132,11 +147,13 @@ $refreshPac.addEventListener("click", () => {
 $clearProxy.addEventListener("click", async () => {
   if (busy) return;
   busy = true;
+  actionError = "";
   render();
   try {
     updateFrom(await rpc("clear"));
   } catch (error) {
     console.error(error);
+    actionError = t("err_unknown");
   } finally {
     busy = false;
     render();
@@ -147,7 +164,19 @@ $openOptions.addEventListener("click", () => {
   browser.runtime
     .openOptionsPage()
     .then(() => window.close())
-    .catch((error) => console.error(error));
+    .catch((error) => {
+      console.error(error);
+      actionError = t("err_unknown");
+      render();
+    });
+});
+
+// A click on an empty part of the popup dismisses a transient RPC error.
+$banners.addEventListener("click", (event) => {
+  if (actionError && event.target === $banners) {
+    actionError = "";
+    render();
+  }
 });
 
 subscribeStateChanged((message) => {
@@ -160,6 +189,7 @@ subscribeStateChanged((message) => {
     updateFrom(await rpc("getState"));
   } catch (error) {
     console.error(error);
+    actionError = t("err_unknown");
   }
   render();
 })();

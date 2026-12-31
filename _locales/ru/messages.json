@@ -425,5 +425,57 @@
   },
   "optionsPacReloadFailed": {
     "message": "Не удалось перезагрузить PAC-файл."
+  },
+  "optionsDuplicate": {
+    "message": "Дублировать"
+  },
+  "optionsDuplicated": {
+    "message": "Профиль дублирован."
+  },
+  "optionsCopyName": {
+    "message": "$NAME$ (копия)",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Рабочий HTTP"
+      }
+    }
+  },
+  "optionsExport": {
+    "message": "Экспорт"
+  },
+  "optionsImport": {
+    "message": "Импорт"
+  },
+  "optionsExported": {
+    "message": "Профили экспортированы в JSON-файл."
+  },
+  "optionsImported": {
+    "message": "Импортировано профилей: $COUNT$.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "optionsImportedSkipped": {
+    "message": "Импортировано профилей: $COUNT$, пропущено: $SKIPPED$.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "skipped": {
+        "content": "$2",
+        "example": "1"
+      }
+    }
+  },
+  "optionsImportFailed": {
+    "message": "Не удалось импортировать профили из файла."
+  },
+  "optionsImportTooLarge": {
+    "message": "Файл слишком большой (максимум 1 МБ)."
   }
 }

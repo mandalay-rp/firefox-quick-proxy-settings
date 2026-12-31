@@ -10,6 +10,8 @@ const $openOptions = document.getElementById("open-options");
 
 let allowed = false;
 let checked = false;
+let checking = false;
+let rpcError = false;
 
 localizeDocument();
 
@@ -17,11 +19,35 @@ function render() {
   $banner.hidden = !allowed;
   $banner.textContent = allowed ? t("onboardingGrantedBanner") : "";
 
-  $checkResult.textContent = checked
-    ? t(allowed ? "onboardingResultGranted" : "onboardingResultDenied")
-    : "";
-  $checkResult.classList.toggle("is-ok", allowed && checked);
-  $checkResult.classList.toggle("is-error", !allowed && checked);
+  if (rpcError) {
+    $checkResult.textContent = t("err_unknown");
+  } else {
+    $checkResult.textContent = checked
+      ? t(allowed ? "onboardingResultGranted" : "onboardingResultDenied")
+      : "";
+  }
+  $checkResult.classList.toggle("is-ok", allowed && checked && !rpcError);
+  $checkResult.classList.toggle("is-error", !allowed && checked || rpcError);
+}
+
+async function checkAccess() {
+  if (checking) return;
+  checking = true;
+  $checkAccess.disabled = true;
+  try {
+    const response = await rpc("checkAccess");
+    allowed = Boolean(response.allowed);
+    checked = true;
+    rpcError = false;
+    render();
+  } catch (error) {
+    console.error(error);
+    rpcError = true;
+    render();
+  } finally {
+    checking = false;
+    $checkAccess.disabled = false;
+  }
 }
 
 $openAddons.addEventListener("click", async () => {
@@ -34,22 +60,25 @@ $openAddons.addEventListener("click", async () => {
   }
 });
 
-$checkAccess.addEventListener("click", async () => {
-  $checkAccess.disabled = true;
-  try {
-    const response = await rpc("checkAccess");
-    allowed = Boolean(response.allowed);
-    checked = true;
-    render();
-  } catch (error) {
-    console.error(error);
-  } finally {
-    $checkAccess.disabled = false;
-  }
+$checkAccess.addEventListener("click", () => {
+  checkAccess();
 });
 
 $openOptions.addEventListener("click", () => {
-  browser.runtime.openOptionsPage().catch((error) => console.error(error));
+  browser.runtime.openOptionsPage().catch((error) => {
+    console.error(error);
+    rpcError = true;
+    render();
+  });
+});
+
+// Returning from about:addons should pick up the newly granted permission
+// without making the user click "Check again" manually.
+window.addEventListener("focus", () => {
+  checkAccess();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkAccess();
 });
 
 subscribeStateChanged((message) => {
@@ -63,6 +92,7 @@ subscribeStateChanged((message) => {
     allowed = Boolean(response.status && response.status.allowedIncognito);
   } catch (error) {
     console.error(error);
+    rpcError = true;
   }
   render();
 })();

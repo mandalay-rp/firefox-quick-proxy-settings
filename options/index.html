@@ -35,9 +35,18 @@
       <section class="card section">
         <div class="section-header">
           <h2 data-i18n="optionsProfilesHeading">Профили</h2>
-          <button id="add-profile" class="btn btn-primary" type="button" data-i18n="optionsAddProfile">
-            Новый профиль
-          </button>
+          <div class="section-actions">
+            <button id="export-profiles" class="btn" type="button" data-i18n="optionsExport">
+              Экспорт
+            </button>
+            <button id="import-profiles" class="btn" type="button" data-i18n="optionsImport">
+              Импорт
+            </button>
+            <input id="import-file" type="file" accept="application/json,.json" hidden />
+            <button id="add-profile" class="btn btn-primary" type="button" data-i18n="optionsAddProfile">
+              Новый профиль
+            </button>
+          </div>
         </div>
         <p class="muted hint" data-i18n="optionsOrderHint">
           Стрелки ↑ и ↓ меняют порядок перебора профилей горячей клавишей.

@@ -425,5 +425,57 @@
   },
   "optionsPacReloadFailed": {
     "message": "Could not reload the PAC file."
+  },
+  "optionsDuplicate": {
+    "message": "Duplicate"
+  },
+  "optionsDuplicated": {
+    "message": "Profile duplicated."
+  },
+  "optionsCopyName": {
+    "message": "$NAME$ (copy)",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Office HTTP proxy"
+      }
+    }
+  },
+  "optionsExport": {
+    "message": "Export"
+  },
+  "optionsImport": {
+    "message": "Import"
+  },
+  "optionsExported": {
+    "message": "Profiles exported to a JSON file."
+  },
+  "optionsImported": {
+    "message": "Imported profiles: $COUNT$.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "optionsImportedSkipped": {
+    "message": "Imported profiles: $COUNT$, skipped: $SKIPPED$.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "skipped": {
+        "content": "$2",
+        "example": "1"
+      }
+    }
+  },
+  "optionsImportFailed": {
+    "message": "Could not import profiles from the file."
+  },
+  "optionsImportTooLarge": {
+    "message": "The file is too large (1 MB maximum)."
   }
 }

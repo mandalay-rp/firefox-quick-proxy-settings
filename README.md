@@ -8,13 +8,13 @@ This is not a proxy service and not a VPN: the extension does not open connectio
 
 ## Screenshots
 
-**Popup — switch profiles in one click, see the status or return control to the browser**
+**Popup — switch profiles in one click, reload the active PAC file, see the status or return control to the browser**
 
-![Extension popup with a list of colored profiles and an active profile](store-assets/en/01-popup.png)
+![Extension popup with a list of colored profiles, an active PAC profile and a Reload PAC button](store-assets/en/01-popup.png)
 
-**Options page — profile list across different modes in the keyboard cycling order**
+**Options page — manage profiles across modes, duplicate them, back up or import them, and reload an active PAC profile**
 
-![Options page with a list of five profiles covering different proxy modes](store-assets/en/02-options-profiles.png)
+![Options page with a list of five profiles covering different proxy modes and duplicate, export and import actions](store-assets/en/02-options-profiles.png)
 
 **Editing a profile — manual HTTP/SOCKS proxy, badge, color and exclusions**
 
@@ -34,12 +34,12 @@ This is not a proxy service and not a VPN: the extension does not open connectio
 - Profiles with a name (up to 60 characters), a badge label (1–4 characters) and a color (`#rrggbb`).
 - Five proxy modes: no proxy (direct), system proxy settings, auto-detect (WPAD), manual HTTP/SOCKS proxy, and a PAC file from an HTTP(S) URL.
 - Popup with the profile list, current status, a checkmark on the active profile, a "Reload PAC" button for an active PAC profile, a Settings button and a "Return control to browser" button.
-- Options page to create, edit, delete and reorder profiles.
+- Options page to create, edit, duplicate, delete and reorder profiles, plus export/import profiles as a JSON backup file.
 - Keyboard shortcuts:
   - `Alt+Shift+P` — open the popup;
   - `Alt+Shift+S` — cycle to the next profile.
 - Toolbar badge showing the active profile's label in its color (text color is black or white, chosen for contrast).
-- Notification and `!` badge when private-window access is missing, there is a control conflict, or an error occurs.
+- Notification and `!` badge when private-window access is missing, there is a control conflict, or an error occurs; identical notifications are throttled for 60 seconds.
 - English and Russian localization: the interface language is chosen automatically from Firefox's display language (`default_locale: "en"` in the manifest is the fallback locale for unsupported languages).
 
 ## Firefox platform constraints and control behavior
@@ -51,12 +51,13 @@ This is not a proxy service and not a VPN: the extension does not open connectio
 - Behavior on browser startup:
   - if a profile was active and the extension still controls proxy settings (`controlled_by_this_extension`), the profile simply stays active without rewriting settings;
   - if a profile was active but control did not survive the restart and Firefox is ready to hand it back (`controllable_by_this_extension` — for example after disabling/re-enabling the extension or revoking and restoring private-window access), the active profile is re-applied; if applying it fails, the active marker is cleared (`activeProfileId: null`);
+- If `proxy.settings.set()` fails, the extension keeps the previous active marker, re-applies the previously active profile (or restores the old settings when editing the active profile), and releases partial control with `clear()` if no profile was active before. The error is still reported in the UI and by notification.
   - if proxy settings are already controlled by another extension or by policy (`controlled_by_other_extensions` / `not_controllable`), the extension does not fight for control and clears its active marker;
   - if no active profile is recorded but the extension still formally holds control (state mismatch), the extension calls `proxy.settings.clear()` and hands control back to Firefox.
 - Tracking external changes: subscribing to `browser.proxy.settings.onChange` (and checking the control level before operations) clears `activeProfileId` whenever proxy settings stop being controlled by the extension — for example when reset manually in Firefox network settings or taken over by another extension. The extension does not try to force control back during a session.
 - If reading proxy settings through `browser.proxy.settings.get()` fails, the extension reports an `api-unavailable` error in the UI and keeps `activeProfileId` unchanged instead of pretending the browser is in control of the proxy.
 - Proxy, PAC and WPAD reachability is not actively checked.
-- The Firefox extension API has no direct PAC reload call (`reloadPAC`). The "Reload PAC" button briefly adds a unique fragment (`#qps-reload-…`, which is never sent to the server) to the PAC URL and then restores the original URL: Firefox sees changed settings and re-fetches the file even when the URL and all other proxy settings already match the stored ones. As a result, a manual reload may cause two requests to the PAC server.
+- The Firefox extension API has no direct PAC reload call (`reloadPAC`). The "Reload PAC" button briefly adds a unique fragment (`#qps-reload-…`, which is never sent to the server) to the PAC URL and then restores the original URL: Firefox sees changed settings and re-fetches the file even when the URL and all other proxy settings already match the stored ones. The same forced reload also applies when a PAC profile is applied for the first time while Firefox's own settings already point at the same PAC URL. As a result, a manual reload may cause two requests to the PAC server.
 - `browser.proxy.onError` is used to notify about proxy errors that Firefox delivers to extensions (the message is saved to `lastError`, a red `!` badge and a notification are shown). In current Firefox versions, PAC download errors for a PAC applied via `proxy.settings` are not delivered by the engine to `proxy.onError` (Firefox logs them to the browser console and falls back to a direct connection) — this is a Firefox platform limitation, so the extension may not show a notification when a PAC file cannot be fetched.
 - Firefox's built-in proxy settings do not let extensions pass a username and password directly in the proxy parameters via `proxy.settings` — Firefox takes credentials from its password manager (see the `autoLogin` flag).
 
@@ -90,7 +91,7 @@ After installation, if the extension does not yet have private-window access, an
 1. Click "Open about:addons" (or go to `about:addons` manually).
 2. Find `quick-proxy-settings` and open the "Details" tab.
 3. Under "Run in Private Windows", choose "Allow".
-4. Go back to the onboarding page and click "Check again" (or simply open the popup).
+4. Go back to the onboarding page — it checks access automatically when the tab regains focus (you can also click "Check again" or simply open the popup).
 
 Until permission is granted, trying to apply a profile returns the `no-private-access` error, a red `!` appears on the toolbar icon, and both the popup and the options page let you open the access setup.
 
@@ -112,11 +113,13 @@ Until permission is granted, trying to apply a profile returns the `no-private-a
 
 ### Options page
 
-- Profile list with badge label, name, short summary of settings, an "active" tag on the current one, and `↑`, `↓`, "Edit" and "Delete" buttons. An active PAC profile also gets a "Reload PAC" button.
+- Profile list with badge label, name, short summary of settings, an "active" tag on the current one, and `↑`, `↓`, "Duplicate", "Edit" and "Delete" buttons. An active PAC profile also gets a "Reload PAC" button. Action buttons include the profile name in their accessible labels.
 - The order of profiles defines the cycling order for `Alt+Shift+S`.
 - Saving edits to the active profile applies the new settings immediately.
 - Deleting the active profile applies the built-in initial direct-connection profile ("No proxy", created on first run) if it is still in the list, and otherwise the first remaining profile. The last remaining profile cannot be deleted.
+- "Export" saves all profiles (without the active selection) to a JSON file; "Import" appends valid profiles from such a JSON file with fresh IDs and skips invalid entries (up to 100 profiles and 1 MB per file).
 - The options page also has a button opening the "Private window access" onboarding page.
+- Closing the profile editor returns keyboard focus to the button that opened it.
 
 ### Badge and statuses
 
@@ -129,7 +132,7 @@ Badge priority:
 
 The icon tooltip (title) shows the active profile's name or the reason for the current status/error.
 
-Notifications are shown without in-notification buttons (`notifications.onButtonClicked` is not implemented in Firefox): clicking a notification opens the onboarding page (if private-window access is missing) or the profile options page (if access is granted). Identical error notifications are throttled for 60 seconds; the last shown notice is stored in `browser.storage.local` (`lastErrorNotice`), so the throttle also survives background script restarts.
+Notifications are shown without in-notification buttons (`notifications.onButtonClicked` is not implemented in Firefox): clicking a notification opens the onboarding page (if private-window access is missing) or the profile options page (if access is granted). Identical notifications (errors, access required, conflict or locked proxy) are throttled for 60 seconds; the last shown notice is stored in `browser.storage.local` (`lastErrorNotice`), so the throttle also survives background script restarts. Failed UI actions (for example if the background script does not answer) are shown as an error banner in the popup and as a message on the onboarding page instead of failing silently.
 
 ## Profiles and value validation
 
@@ -158,7 +161,7 @@ General rules: name — non-empty, up to 60 characters; badge label — 1–4 no
 
 ## Data storage and privacy
 
-- All data is stored locally in `browser.storage.local` under three keys: `state` (profiles, `activeProfileId`, `schemaVersion`), `lastError` (last error) and `lastErrorNotice` (time and text of the last error notification, used only for the 60-second throttle).
+- All data is stored locally in `browser.storage.local` under `state` (profiles, `activeProfileId`, `schemaVersion`), `lastError` (last error), `lastErrorNotice` (time and text of the last notification, used only for the 60-second throttle) and `stateBackup` (a copy of the raw stored state written before normalization discards data, for example after an unknown future schema version).
 - When loading, `state` is normalized and re-saved if the normalized object differs from the stored one; the comparison uses `JSON.stringify`, so it is sensitive to property order and unexpected fields. This is harmless: the worst case is one extra rewrite of the normalized state, and the data itself is validated and cleaned.
 - The manifest declares `data_collection_permissions.required: ["none"]` — the extension collects and sends no user data or telemetry.
 - The extension requests no access to websites (`host_permissions` is absent) and makes no external network requests itself. The only network request related to its work is performed by Firefox itself when downloading the PAC file from the URL you entered in a PAC profile.
@@ -168,8 +171,8 @@ General rules: name — non-empty, up to 60 characters; badge label — 1–4 no
 
 ```bash
 npm start         # launch Firefox with the temporary extension (web-ext run --firefox=/usr/bin/firefox)
-npm test          # unit tests for the model, proxy rules, UI helpers and locales (node --test tests/*.test.mjs)
-npm run smoke     # headless Firefox smoke test: background.js loads, getState responds, system profile applies passthrough/autoLogin, active PAC profile reloads (skips if Firefox is missing)
+npm test          # unit tests for model, proxy rules, background proxy-control logic (mocked browser API), UI helpers and locales (node --test tests/*.test.mjs)
+npm run smoke     # headless Firefox smoke test: background.js loads, getState responds, system profile applies passthrough/autoLogin, Reload PAC in popup/options fetches the PAC file, dark-theme contrast check (skips if Firefox is missing)
 npm run lint      # web-ext lint
 npm run build     # web-ext build --overwrite-dest → web-ext-artifacts/
 npm run icons     # regenerate icons (pure Python, no dependencies)
@@ -186,7 +189,7 @@ lib/proxy-rules.js            pure proxy rules: PAC reload, control reconciliati
 lib/notifications.js          desktop notifications and persisted error-notification throttling
 lib/ui-rpc.js                 shared UI helpers: runtime RPC, stateChanged subscription, onboarding tab
 lib/constants.js              constants, storage keys, error codes and default profile IDs
-lib/model.js                  pure model: validation, normalization, CRUD, profile cycling
+lib/model.js                  pure model: validation, normalization, CRUD, duplicate, export/import, profile cycling
 lib/store.js                  loading/saving state (storage.local)
 lib/i18n.js                   page localization via data-i18n* attributes
 lib/summary.js                short summary of profile settings
@@ -199,10 +202,12 @@ options/                      profile management page (index.html, options.css, 
 onboarding/                   private-window access onboarding (index.html, onboarding.css, onboarding.js)
 icons/                        icons 16/32/48/96 px
 scripts/generate_icons.py     icon generator (stdlib Python)
+scripts/marionette.py         shared minimal Marionette client and free-port helper (stdlib Python)
 scripts/smoke_test.py         headless Firefox smoke test via Marionette (stdlib Python)
 scripts/capture_store_screenshots.py  UI screenshots for AMO via Marionette (stdlib Python)
 store-assets/                 AMO listing assets: 1280×800 PNG screenshots (RU and en/), captions.*.txt and description.en.txt
-tests/                        unit tests for model, proxy rules, UI helpers and locales (node:test)
+tests/                        unit tests for model, proxy rules, proxy control, UI helpers and locales (node:test)
+.github/workflows/ci.yml      CI: unit tests, web-ext lint, build, Python syntax check and smoke test
 package.json                  npm scripts and web-ext settings (webExt.ignoreFiles)
 README.md                     this English README (default version)
 README.ru.md                  Russian version of this README
@@ -214,7 +219,7 @@ Build the archive:
 
 ```bash
 npm run build
-# → web-ext-artifacts/quick-proxy-settings-0.1.4.zip
+# → web-ext-artifacts/quick-proxy-settings-0.1.5.zip
 ```
 
 The file name comes from `manifest.json` (`version`). The archive contains only the files needed to run the extension (code, styles, icons, `_locales`, `manifest.json`): `README*.md`, `tests/`, `scripts/`, `store-assets/`, `package.json` and `web-ext-artifacts/` are excluded via `webExt.ignoreFiles` in `package.json`.
@@ -252,7 +257,7 @@ The first public version goes through review (from a few hours to several days).
 
 A ready-made English full description for the Full description field (plain text without Markdown, explaining permissions and limitations) is stored in `store-assets/description.en.txt`.
 
-Draft plain-text release notes for the current version (`0.1.4`) for the "Release notes" field are in `store-assets/release-notes.en.txt` and `store-assets/release-notes.ru.txt` (one per listing language).
+Draft plain-text release notes for the current version (`0.1.5`) for the "Release notes" field are in `store-assets/release-notes.en.txt` and `store-assets/release-notes.ru.txt` (one per listing language).
 
 #### Screenshots for the add-on page
 
@@ -260,12 +265,12 @@ Ready-made frames are in `store-assets/` (Russian UI — main set, since AMO use
 
 | File | What it shows |
 | --- | --- |
-| `01-popup.png` | Popup with colored badges, an active profile and the return-control button |
-| `02-options-profiles.png` | Options page with a list of 5 profiles covering different modes |
+| `01-popup.png` | Popup with colored badges, an active PAC profile, the Reload PAC and return-control buttons |
+| `02-options-profiles.png` | Options page with a list of 5 profiles covering different modes, duplicate actions, export/import and Reload PAC |
 | `03-edit-profile.png` | Edit form of a manual HTTP/SOCKS profile |
 | `04-onboarding.png` | First-run screen — private window access |
 
-Screenshots can be recaptured with a pure Python script (stdlib only, no `selenium` or Pillow). The script launches an isolated temporary headless Firefox profile, temporarily installs the extension from the repository root, grants it private-window access, really applies one of the profiles (via `browser.proxy.settings`) and captures the UI, checking dimensions, centering, absence of clipped strings, UI language and untranslated locale keys. Your main Firefox profile's proxy settings are not touched, and the temporary Firefox profile is deleted after capture:
+Screenshots can be recaptured with a pure Python script (stdlib only, no `selenium` or Pillow). The script launches an isolated temporary headless Firefox profile, temporarily installs the extension from the repository root, grants it private-window access, really applies the PAC profile against a temporary local PAC server (via `browser.proxy.settings`) and captures the UI, checking dimensions, centering, absence of clipped strings, UI language and untranslated locale keys. Your main Firefox profile's proxy settings are not touched, and the temporary Firefox profile is deleted after capture:
 
 ```bash
 npm run screenshots                                    # RU → store-assets/

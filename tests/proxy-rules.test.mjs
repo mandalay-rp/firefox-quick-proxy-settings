@@ -14,29 +14,24 @@ const pacProfile = {
   settings: { proxyType: "autoConfig", autoConfigUrl: "https://example.com/a.pac" },
 };
 
-test("shouldForcePacReload: true only when re-applying the same active PAC URL", () => {
-  const state = { activeProfileId: "pac" };
+test("shouldForcePacReload: true whenever a PAC profile matches the current proxy URL", () => {
   const proxy = {
     levelOfControl: "controlled_by_this_extension",
     value: { proxyType: "autoConfig", autoConfigUrl: "https://example.com/a.pac" },
   };
-  assert.equal(shouldForcePacReload(state, proxy, pacProfile), true);
+  assert.equal(shouldForcePacReload(proxy, pacProfile), true);
 
-  assert.equal(
-    shouldForcePacReload({ activeProfileId: "other" }, proxy, pacProfile),
-    false,
-  );
-  assert.equal(
-    shouldForcePacReload(state, { ...proxy, levelOfControl: "controllable_by_this_extension" }, pacProfile),
-    false,
-  );
-  assert.equal(
-    shouldForcePacReload(state, { ...proxy, apiError: true }, pacProfile),
-    false,
-  );
+  // Also when Firefox's own prefs already point at the same PAC URL.
   assert.equal(
     shouldForcePacReload(
-      state,
+      { ...proxy, levelOfControl: "controllable_by_this_extension" },
+      pacProfile,
+    ),
+    true,
+  );
+  assert.equal(shouldForcePacReload({ ...proxy, apiError: true }, pacProfile), false);
+  assert.equal(
+    shouldForcePacReload(
       { ...proxy, value: { proxyType: "autoConfig", autoConfigUrl: "https://example.com/b.pac" } },
       pacProfile,
     ),
@@ -44,23 +39,19 @@ test("shouldForcePacReload: true only when re-applying the same active PAC URL",
   );
   assert.equal(
     shouldForcePacReload(
-      state,
       { ...proxy, value: { proxyType: "manual", autoConfigUrl: "https://example.com/a.pac" } },
       pacProfile,
     ),
     false,
   );
   assert.equal(
-    shouldForcePacReload(state, proxy, {
+    shouldForcePacReload(proxy, {
       id: "pac",
       settings: { proxyType: "manual", http: "proxy.local:3128" },
     }),
     false,
   );
-  assert.equal(
-    shouldForcePacReload(state, { ...proxy, value: null }, pacProfile),
-    false,
-  );
+  assert.equal(shouldForcePacReload({ ...proxy, value: null }, pacProfile), false);
 });
 
 test("buildPacReloadUrl: adds a temporary fragment without changing the server URL", () => {

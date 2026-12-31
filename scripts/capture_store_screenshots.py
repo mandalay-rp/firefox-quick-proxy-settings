@@ -12,15 +12,19 @@ Usage:
 Files are written to store-assets/ (ignored by web-ext build/lint via package.json).
 """
 import argparse
-import base64
 import json
 import os
 import shutil
-import socket
 import struct
 import subprocess
+import sys
 import tempfile
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from marionette import Marionette, find_free_port  # noqa: E402
 
 EXT_ID = "quick-proxy-settings@dalay.local"
 WIDTH = 1280
@@ -28,84 +32,18 @@ HEIGHT = 800
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-class Marionette:
-    def __init__(self, port):
-        self.sock = self._connect(port)
-        self.msg_id = 0
-        self._recv()
+class PacHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = b'function FindProxyForURL(url, host) { return "DIRECT"; }\n'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ns-proxy-autoconfig")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
 
-    def _connect(self, port):
-        deadline = time.time() + 40
-        while time.time() < deadline:
-            try:
-                return socket.create_connection(("127.0.0.1", port), timeout=60)
-            except OSError:
-                time.sleep(0.25)
-        raise RuntimeError("cannot connect to Marionette")
-
-    def _recv(self):
-        buf = b""
-        while b":" not in buf:
-            chunk = self.sock.recv(1)
-            if not chunk:
-                raise RuntimeError("Marionette socket closed")
-            buf += chunk
-        length = int(buf[:-1])
-        data = b""
-        while len(data) < length:
-            chunk = self.sock.recv(length - len(data))
-            if not chunk:
-                raise RuntimeError("Marionette socket closed mid-payload")
-            data += chunk
-        return json.loads(data)
-
-    def call(self, name, params=None):
-        self.msg_id += 1
-        payload = json.dumps([0, self.msg_id, name, params or {}]).encode()
-        self.sock.sendall(str(len(payload)).encode() + b":" + payload)
-        while True:
-            msg = self._recv()
-            if isinstance(msg, list) and len(msg) >= 4 and msg[0] == 1 and msg[1] == self.msg_id:
-                if msg[2]:
-                    raise RuntimeError(f"{name}: {json.dumps(msg[2], ensure_ascii=False)}")
-                return msg[3]
-
-    def ctx(self, value):
-        self.call("Marionette:SetContext", {"value": value})
-
-    def chrome(self, script, args=None):
-        return self.call(
-            "WebDriver:ExecuteScript",
-            {"script": script, "args": args or [], "newSandbox": False, "sandbox": "system"},
-        )["value"]
-
-    def content(self, script, args=None):
-        return self.call("WebDriver:ExecuteScript", {"script": script, "args": args or []})["value"]
-
-    def switch(self, handle):
-        self.ctx("content")
-        self.call("WebDriver:SwitchToWindow", {"handle": handle, "focus": True})
-
-    def handles(self):
-        return self.call("WebDriver:GetWindowHandles", {})
-
-    def current_handle(self):
-        return self.call("WebDriver:GetWindowHandle", {})["value"]
-
-    def nav(self, url):
-        self.call("WebDriver:Navigate", {"url": url})
-
-    def screenshot(self):
-        res = self.call("WebDriver:TakeScreenshot", {"full": False})
-        b64 = res["value"] if isinstance(res, dict) else res
-        return base64.b64decode(b64)
-
-    def close(self):
-        try:
-            self.call("Marionette:DeleteSession", {})
-        except Exception:
-            pass
-        self.sock.close()
+    def log_message(self, *args):
+        pass
 
 
 def png_size(data):
@@ -125,6 +63,8 @@ class Runner:
         self.proc = None
         self.page = None
         self.host = None
+        self.pac_server = None
+        self.pac_url = ""
 
     def start(self):
         prefs = [
@@ -141,6 +81,7 @@ class Runner:
             'user_pref("browser.startup.page", 0);',
             'user_pref("ui.systemUsesDarkTheme", 0);',
             'user_pref("layout.css.devPixelsPerPx", "1.0");',
+            'user_pref("network.dns.localDomains", "proxy.corp");',
             f'user_pref("marionette.port", {self.port});',
             f'user_pref("intl.locale.requested", "{self.locale_tag}");',
             f'user_pref("intl.accept_languages", "{self.accept_lang}");',
@@ -515,7 +456,7 @@ class Runner:
                     "socks": "",
                     "socksVersion": 5,
                     "proxyDNS": False,
-                    "passthrough": "localhost, .corp.local, 192.168.*",
+                    "passthrough": "localhost, .corp.local",
                     "autoLogin": True,
                 },
             },
@@ -546,7 +487,7 @@ class Runner:
                 "color": "#f59e0b",
                 "settings": {
                     "proxyType": "autoConfig",
-                    "autoConfigUrl": "https://example.com/proxy.pac",
+                    "autoConfigUrl": self.pac_url,
                     "autoLogin": False,
                 },
             },
@@ -571,10 +512,12 @@ class Runner:
             [{"state": state}],
         )
         self.to_content_on(self.page)
-        applied = self.rpc("apply", {"profileId": ids[0]})
+        # Activate the PAC profile so the popup and options screenshots show
+        # the "Reload PAC" action in its real state.
+        applied = self.rpc("apply", {"profileId": ids[3]})
         if not applied.get("ok"):
             raise RuntimeError(f"apply failed: {applied}")
-        return ids[0]
+        return ids[3]
 
     def shot_popup(self, out_dir):
         self.open_page("popup/index.html")
@@ -657,12 +600,12 @@ class Runner:
         )
 
     def shot_editor(self, out_dir):
-        # Click "Edit" (3rd action button: up, down, edit, delete) on the first row.
         self.mn.content(
             """
             const row = document.querySelectorAll('#profiles .profile-row')[0];
-            const buttons = row.querySelectorAll('.profile-actions button');
-            buttons[2].click();
+            const edit = row.querySelector('[data-action="edit"]');
+            if (!edit) return false;
+            edit.click();
             return true;
             """
         )
@@ -694,6 +637,13 @@ class Runner:
 
     def run(self, out_dir):
         try:
+            try:
+                self.pac_server = ThreadingHTTPServer(("127.0.0.1", 8080), PacHandler)
+            except OSError:
+                self.pac_server = ThreadingHTTPServer(("127.0.0.1", 0), PacHandler)
+            pac_port = self.pac_server.server_address[1]
+            self.pac_url = f"http://proxy.corp:{pac_port}/proxy.pac"
+            threading.Thread(target=self.pac_server.serve_forever, daemon=True).start()
             self.start()
             self.install()
             self.shot_onboarding(out_dir)
@@ -711,6 +661,9 @@ class Runner:
                     self.proc.wait(timeout=10)
                 except subprocess.TimeoutExpired:
                     self.proc.kill()
+            if self.pac_server:
+                self.pac_server.shutdown()
+                self.pac_server.server_close()
             self.log.close()
 
 
@@ -718,7 +671,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lang", default="ru", choices=["ru", "en"], help="UI locale to capture")
     parser.add_argument("--out", default=None, help="Output directory (default: store-assets[/lang])")
-    parser.add_argument("--port", type=int, default=2831, help="Marionette port")
+    parser.add_argument("--port", type=int, default=None, help="Marionette port (default: free port)")
     args = parser.parse_args()
 
     default_out = os.path.join(ROOT, "store-assets")
@@ -727,8 +680,9 @@ def main():
     out_dir = os.path.abspath(args.out or default_out)
 
     profile_dir = tempfile.mkdtemp(prefix="ffqps-shots-", dir="/tmp/opencode")
+    port = args.port or find_free_port()
     try:
-        Runner(args.lang, args.port, profile_dir).run(out_dir)
+        Runner(args.lang, port, profile_dir).run(out_dir)
     finally:
         shutil.rmtree(profile_dir, ignore_errors=True)
 

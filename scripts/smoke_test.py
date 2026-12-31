@@ -14,16 +14,17 @@ Usage:
 
 Exits with code 0 and prints SKIP when Firefox is not installed.
 """
-import json
 import os
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from marionette import Marionette, find_free_port  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXT_ID = "quick-proxy-settings@dalay.local"
@@ -52,74 +53,81 @@ def pac_request_count():
         return len(PAC_REQUESTS)
 
 
-class Marionette:
-    def __init__(self, port, timeout=30.0):
-        deadline = time.monotonic() + timeout
-        last_error = None
-        while time.monotonic() < deadline:
-            try:
-                self.sock = socket.create_connection(("127.0.0.1", port), timeout=2.0)
-                break
-            except OSError as error:
-                last_error = error
-                time.sleep(0.2)
-        else:
-            raise RuntimeError(f"cannot connect to Marionette on port {port}: {last_error}")
-        self.sock.settimeout(60.0)
-        self.msg_id = 0
-        self._recv()
-
-    def _recv(self):
-        header = b""
-        while b":" not in header:
-            chunk = self.sock.recv(1)
-            if not chunk:
-                raise RuntimeError("Marionette connection closed")
-            header += chunk
-        length = int(header[:-1])
-        data = b""
-        while len(data) < length:
-            chunk = self.sock.recv(length - len(data))
-            if not chunk:
-                raise RuntimeError("Marionette connection closed")
-            data += chunk
-        return json.loads(data)
-
-    def call(self, name, params=None):
-        self.msg_id += 1
-        payload = json.dumps([0, self.msg_id, name, params or {}]).encode()
-        self.sock.sendall(str(len(payload)).encode() + b":" + payload)
-        while True:
-            msg = self._recv()
-            if isinstance(msg, list) and len(msg) >= 4 and msg[0] == 1 and msg[1] == self.msg_id:
-                if msg[2]:
-                    raise RuntimeError(f"{name}: {json.dumps(msg[2], ensure_ascii=False)}")
-                return msg[3]
-
-    def ctx(self, value):
-        self.call("Marionette:SetContext", {"value": value})
-
-    def chrome(self, script, args=None):
-        return self.call(
-            "WebDriver:ExecuteScript",
-            {"script": script, "args": args or [], "newSandbox": False, "sandbox": "system"},
-        )["value"]
-
-    def content(self, script, args=None):
-        return self.call(
-            "WebDriver:ExecuteScript",
-            {"script": script, "args": args or []},
-        )["value"]
-
-    def close(self):
-        try:
-            self.call("Marionette:DeleteSession", {})
-        except Exception:
-            pass
-        try:
-            self.sock.close()
-        except Exception:
-            pass
+def assert_dark_theme_contrast(mn, url, ready_js, selectors):
+    mn.ctx("chrome")
+    mn.chrome(
+        """
+        Services.prefs.setIntPref("ui.systemUsesDarkTheme", 1);
+        Services.prefs.setIntPref("layout.css.prefers-color-scheme.content-override", 0);
+        return true;
+        """
+    )
+    mn.ctx("content")
+    mn.call("WebDriver:Navigate", {"url": url})
+    for _ in range(80):
+        if mn.content("return document.readyState;") == "complete":
+            break
+        time.sleep(0.1)
+    else:
+        raise RuntimeError(f"dark theme page did not finish loading: {url}")
+    for _ in range(60):
+        if mn.content(ready_js):
+            break
+        time.sleep(0.1)
+    else:
+        raise RuntimeError(f"dark theme page did not render content: {url}")
+    result = mn.content(
+        """
+        const parse = (value) => {
+          const m = /rgba?\\(([^)]+)\\)/.exec(value || "");
+          if (!m) return null;
+          const parts = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+          return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+        };
+        const lum = ({ r, g, b }) => {
+          const f = (v) => {
+            v /= 255;
+            return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+          };
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        const ratio = (a, b) => {
+          const l1 = lum(a);
+          const l2 = lum(b);
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        };
+        const backgroundFor = (el) => {
+          let cur = el;
+          while (cur && cur.nodeType === 1) {
+            const color = parse(getComputedStyle(cur).backgroundColor);
+            if (color && color.a > 0.5) return color;
+            cur = cur.parentElement;
+          }
+          return parse(getComputedStyle(document.body).backgroundColor);
+        };
+        const results = [];
+        for (const sel of arguments[0]) {
+          const el = document.querySelector(sel);
+          if (!el) continue;
+          const fg = parse(getComputedStyle(el).color);
+          const bg = backgroundFor(el);
+          if (fg && bg) {
+            results.push({ selector: sel, ratio: Math.round(ratio(fg, bg) * 100) / 100 });
+          }
+        }
+        return {
+          dark: window.matchMedia("(prefers-color-scheme: dark)").matches,
+          minRatio: results.length ? Math.min(...results.map((r) => r.ratio)) : 0,
+          results,
+        };
+        """,
+        [selectors],
+    )
+    if not result.get("dark"):
+        raise RuntimeError(f"dark color scheme did not activate: {result}")
+    if result.get("minRatio", 0) < 4.5:
+        raise RuntimeError(f"dark theme contrast is too low: {result}")
+    return result
 
 
 def main():
@@ -134,7 +142,7 @@ def main():
         return 0
 
     profile_dir = tempfile.mkdtemp(prefix="ffqps-smoke-", dir="/tmp/opencode")
-    port = 2837
+    port = int(os.environ.get("QPS_MARIONETTE_PORT", "0")) or find_free_port()
     proc = None
     mn = None
     pac_server = None
@@ -425,9 +433,8 @@ def main():
         for _ in range(40):
             options_ready = mn.content(
                 """
-                const button = Array.from(document.querySelectorAll('.profile-actions button'))
-                  .find(el => !el.disabled && (el.textContent === 'Reload PAC' || el.textContent === 'Обновить PAC'));
-                if (!button) return false;
+                const button = document.querySelector('#profiles [data-action="reload-pac"]');
+                if (!button || button.disabled) return false;
                 window.__qpsReloadPacButton = button;
                 return true;
                 """
@@ -450,11 +457,41 @@ def main():
         if not cleared_pac or cleared_pac.get("ok") is not True:
             raise RuntimeError(f"PAC clear failed: {cleared_pac}")
 
+        base_url = f"moz-extension://{info['host']}"
+        popup_dark = assert_dark_theme_contrast(
+            mn,
+            f"{base_url}/popup/index.html",
+            "return document.querySelectorAll('#profiles .profile').length > 0;",
+            [
+                "body",
+                ".status-line",
+                ".profile-name",
+                ".profile-summary",
+                ".popup-footer .btn",
+            ],
+        )
+        options_dark = assert_dark_theme_contrast(
+            mn,
+            f"{base_url}/options/index.html",
+            "return document.querySelectorAll('#profiles .profile-row').length > 0;",
+            [
+                "body",
+                ".subtitle",
+                ".profile-name",
+                ".profile-summary",
+                ".btn",
+                ".btn-primary",
+                ".hint",
+            ],
+        )
+
         print(
             "PASS: background.js loaded, getState returned "
             f"{len(state['profiles'])} profiles, levelOfControl={status['levelOfControl']}; "
             "apply passed passthrough/autoLogin for system mode, clear released control, "
-            "and Reload PAC in popup and options forced a fresh PAC fetch"
+            "Reload PAC in popup and options forced a fresh PAC fetch, and dark theme "
+            f"contrast checked (popup min {popup_dark['minRatio']}, options min "
+            f"{options_dark['minRatio']})"
         )
         return 0
     except Exception as error:

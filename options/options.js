@@ -2,6 +2,7 @@ import { ERROR_CODES } from "../lib/constants.js";
 import { localizeDocument, t } from "../lib/i18n.js";
 import {
   activeProfile,
+  exportProfiles,
   pickContrastText,
   validateProfileInput,
 } from "../lib/model.js";
@@ -44,6 +45,9 @@ const $banners = $("banners");
 const $toast = $("toast");
 const $profiles = $("profiles");
 const $addProfile = $("add-profile");
+const $exportProfiles = $("export-profiles");
+const $importProfiles = $("import-profiles");
+const $importFile = $("import-file");
 const $openOnboarding = $("open-onboarding");
 const $editor = $("editor");
 const $editorTitle = $("editor-title");
@@ -73,6 +77,7 @@ let status = null;
 let editingId = null; // null = editor closed, "new" = adding, otherwise profile id
 let busy = false;
 let toastTimer = null;
+let focusReturn = null; // { action: "add" | "edit", profileId? } for restoring focus
 
 localizeDocument();
 
@@ -141,6 +146,7 @@ function render() {
     const up = document.createElement("button");
     up.type = "button";
     up.className = "btn btn-icon";
+    up.dataset.action = "up";
     up.textContent = "↑";
     up.title = t("optionsMoveUp");
     up.setAttribute("aria-label", `${t("optionsMoveUp")}: ${profile.name}`);
@@ -150,6 +156,7 @@ function render() {
     const down = document.createElement("button");
     down.type = "button";
     down.className = "btn btn-icon";
+    down.dataset.action = "down";
     down.textContent = "↓";
     down.title = t("optionsMoveDown");
     down.setAttribute("aria-label", `${t("optionsMoveDown")}: ${profile.name}`);
@@ -166,6 +173,7 @@ function render() {
       const refresh = document.createElement("button");
       refresh.type = "button";
       refresh.className = "btn";
+      refresh.dataset.action = "reload-pac";
       refresh.textContent = t("popupRefreshPac");
       refresh.title = t("popupRefreshPacHint");
       refresh.setAttribute("aria-label", `${t("popupRefreshPac")}: ${profile.name}`);
@@ -174,27 +182,43 @@ function render() {
       actions.append(refresh);
     }
 
+    const duplicate = document.createElement("button");
+    duplicate.type = "button";
+    duplicate.className = "btn";
+    duplicate.dataset.action = "duplicate";
+    duplicate.textContent = t("optionsDuplicate");
+    duplicate.setAttribute("aria-label", `${t("optionsDuplicate")}: ${profile.name}`);
+    duplicate.disabled = busy;
+    duplicate.addEventListener("click", () => handleDuplicate(profile.id));
+
     const edit = document.createElement("button");
     edit.type = "button";
     edit.className = "btn";
+    edit.dataset.action = "edit";
+    edit.dataset.profileId = profile.id;
     edit.textContent = t("optionsEdit");
+    edit.setAttribute("aria-label", `${t("optionsEdit")}: ${profile.name}`);
     edit.disabled = busy;
-    edit.addEventListener("click", () => openEditorForEdit(profile.id));
+    edit.addEventListener("click", (event) => openEditorForEdit(profile.id, event.currentTarget));
 
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "btn btn-danger";
+    remove.dataset.action = "delete";
     remove.textContent = t("optionsDelete");
+    remove.setAttribute("aria-label", `${t("optionsDelete")}: ${profile.name}`);
     remove.disabled = busy || state.profiles.length <= 1;
     remove.addEventListener("click", () => handleDelete(profile.id));
 
-    actions.append(up, down, edit, remove);
+    actions.append(up, down, duplicate, edit, remove);
     li.append(chip, main, actions);
     $profiles.appendChild(li);
   });
 
   $addProfile.disabled = busy;
   $saveProfile.disabled = busy;
+  $exportProfiles.disabled = busy || !state;
+  $importProfiles.disabled = busy || !state;
 }
 
 /* ---------- profile actions ---------- */
@@ -210,6 +234,83 @@ async function handleRefreshPac(id) {
       showToast(t("optionsPacReloaded"));
     } else {
       showToast(t("optionsPacReloadFailed"), true);
+    }
+  } catch (error) {
+    console.error(error);
+    showToast(t("err_unknown"), true);
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+async function handleDuplicate(id) {
+  if (busy) return;
+  busy = true;
+  render();
+  try {
+    const response = await rpc("duplicateProfile", { id });
+    updateFrom(response);
+    if (response.ok) {
+      showToast(t("optionsDuplicated"));
+    } else {
+      showToast(t("err_unknown"), true);
+    }
+  } catch (error) {
+    console.error(error);
+    showToast(t("err_unknown"), true);
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+function handleExport() {
+  if (!state) return;
+  try {
+    const blob = new Blob([exportProfiles(state)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "quick-proxy-settings-profiles.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(t("optionsExported"));
+  } catch (error) {
+    console.error(error);
+    showToast(t("err_unknown"), true);
+  }
+}
+
+async function handleImportFile(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = "";
+  if (!file || busy) return;
+  if (file.size > 1024 * 1024) {
+    showToast(t("optionsImportTooLarge"), true);
+    return;
+  }
+  busy = true;
+  render();
+  try {
+    const text = await file.text();
+    const response = await rpc("importProfiles", { payload: text });
+    updateFrom(response);
+    if (response.ok) {
+      if (response.skipped > 0) {
+        showToast(
+          t("optionsImportedSkipped", [
+            String(response.imported),
+            String(response.skipped),
+          ]),
+        );
+      } else {
+        showToast(t("optionsImported", [String(response.imported)]));
+      }
+    } else {
+      showToast(t("optionsImportFailed"), true);
     }
   } catch (error) {
     console.error(error);
@@ -240,7 +341,7 @@ async function handleDelete(id) {
   const profile = state.profiles.find((item) => item.id === id);
   if (!profile) return;
   if (!window.confirm(t("optionsDeleteConfirm", [profile.name]))) return;
-  if (editingId === id) closeEditor();
+  if (editingId === id) closeEditor({ restoreFocus: false });
 
   busy = true;
   render();
@@ -408,7 +509,19 @@ function draftFromProfile(profile) {
   };
 }
 
-function showEditor() {
+function showEditor(trigger) {
+  if (trigger === $addProfile) {
+    focusReturn = { action: "add" };
+  } else if (
+    trigger &&
+    trigger.dataset &&
+    trigger.dataset.action === "edit" &&
+    trigger.dataset.profileId
+  ) {
+    focusReturn = { action: "edit", profileId: trigger.dataset.profileId };
+  } else {
+    focusReturn = null;
+  }
   $editor.hidden = false;
   clearErrors();
   $editor.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -420,24 +533,41 @@ function openEditorForNew() {
   editingId = "new";
   $editorTitle.textContent = t("optionsNewProfileTitle");
   fillForm(emptyDraft());
-  showEditor();
+  showEditor($addProfile);
 }
 
-function openEditorForEdit(id) {
+function openEditorForEdit(id, trigger) {
   if (busy || !state) return;
   const profile = state.profiles.find((item) => item.id === id);
   if (!profile) return;
   editingId = id;
   $editorTitle.textContent = t("optionsEditProfileTitle");
   fillForm(draftFromProfile(profile));
-  showEditor();
+  showEditor(trigger || document.activeElement);
 }
 
-function closeEditor() {
+function closeEditor({ restoreFocus = true } = {}) {
+  const target = focusReturn;
+  focusReturn = null;
   editingId = null;
   $editor.hidden = true;
   $form.reset();
   clearErrors();
+  if (restoreFocus && target) {
+    // Wait for any following render() to rebuild the profile list before
+    // looking the trigger button up again.
+    setTimeout(() => {
+      let el = null;
+      if (target.action === "add") {
+        el = $addProfile;
+      } else if (target.action === "edit") {
+        el = document.querySelector(
+          `#profiles [data-action="edit"][data-profile-id="${CSS.escape(target.profileId)}"]`,
+        );
+      }
+      if (el && el.isConnected && !el.disabled) el.focus();
+    }, 0);
+  }
 }
 
 function readForm() {
@@ -522,6 +652,12 @@ $addProfile.addEventListener("click", () => {
   render();
 });
 
+$exportProfiles.addEventListener("click", handleExport);
+$importProfiles.addEventListener("click", () => {
+  if (!busy && state) $importFile.click();
+});
+$importFile.addEventListener("change", handleImportFile);
+
 $openOnboarding.addEventListener("click", openOnboardingTab);
 
 /* ---------- external updates ---------- */
@@ -534,7 +670,7 @@ function applyExternalUpdate(payload) {
     state &&
     !state.profiles.some((profile) => profile.id === editingId)
   ) {
-    closeEditor();
+    closeEditor({ restoreFocus: false });
     showToast(t("err_profile_not_found"), true);
   }
   render();
@@ -550,6 +686,7 @@ async function refreshState() {
     render();
   } catch (error) {
     console.error(error);
+    showToast(t("err_unknown"), true);
   }
 }
 

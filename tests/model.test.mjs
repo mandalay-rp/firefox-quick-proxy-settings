@@ -8,6 +8,9 @@ import {
   createDefaultState,
   cycleProfileId,
   deleteProfile,
+  duplicateProfile,
+  exportProfiles,
+  importProfiles,
   moveProfile,
   normalizePassthrough,
   normalizeState,
@@ -192,6 +195,10 @@ test("validateProfileInput: autoConfig requires an http(s) URL", () => {
   });
 
   assert.equal(validateProfileInput(base("http://example.com/a.pac")).ok, true);
+  assert.equal(
+    validateProfileInput(base("HTTPS://Example.COM:443/Proxy.pac")).profile.settings.autoConfigUrl,
+    "https://example.com/Proxy.pac",
+  );
   assert.equal(validateProfileInput(base("")).errors.pacUrl, "pac_url_required");
   assert.equal(validateProfileInput(base("ftp://example.com/a.pac")).errors.pacUrl, "pac_url_invalid");
   assert.equal(validateProfileInput(base("not a url")).errors.pacUrl, "pac_url_invalid");
@@ -507,4 +514,76 @@ test("pickContrastText: dark backgrounds get white text, light ones get black", 
   assert.equal(pickContrastText("#ffd60a"), "#000000");
   assert.equal(pickContrastText("#ffffff"), "#000000");
   assert.equal(pickContrastText("bad"), "#ffffff");
+});
+
+
+test("duplicateProfile: copies settings with a unique localized name", () => {
+  let state = defaultState();
+  const added = addProfile(state, manualProfile());
+  state = added.state;
+  const copyName = (name) => `${name} (copy)`;
+
+  const first = duplicateProfile(state, added.profile.id, copyName);
+  assert.equal(first.ok, true);
+  assert.notEqual(first.profile.id, added.profile.id);
+  assert.equal(first.profile.name, "Work HTTP (copy)");
+  assert.deepEqual(first.profile.settings, added.profile.settings);
+  assert.equal(first.state.activeProfileId, state.activeProfileId);
+
+  const second = duplicateProfile(first.state, added.profile.id, copyName);
+  assert.equal(second.ok, true);
+  assert.equal(second.profile.name, "Work HTTP (copy) 2");
+
+  const longName = addProfile(second.state, manualProfile({ name: "x".repeat(60) }));
+  const longCopy = duplicateProfile(longName.state, longName.profile.id, copyName);
+  assert.equal(longCopy.ok, true);
+  assert.ok([...longCopy.profile.name].length <= 60);
+  assert.ok(longCopy.profile.name.length > 0);
+
+  assert.deepEqual(duplicateProfile(state, "missing"), {
+    ok: false,
+    error: "profile_not_found",
+  });
+});
+
+test("exportProfiles / importProfiles: round-trip, validation and invalid payloads", () => {
+  let state = defaultState();
+  const added = addProfile(state, manualProfile());
+  state = { ...added.state, activeProfileId: added.profile.id };
+
+  const exported = exportProfiles(state);
+  const parsed = JSON.parse(exported);
+  assert.equal(parsed.schemaVersion, 1);
+  assert.equal(parsed.profiles.length, state.profiles.length);
+  assert.equal("activeProfileId" in parsed, false);
+
+  const imported = importProfiles(defaultState(), exported);
+  assert.equal(imported.ok, true);
+  assert.equal(imported.imported, state.profiles.length);
+  assert.equal(imported.skipped, 0);
+  assert.equal(imported.state.profiles.length, state.profiles.length + 3);
+  const importedWork = imported.state.profiles.find((p) => p.name === "Work HTTP");
+  assert.ok(importedWork);
+  assert.notEqual(importedWork.id, added.profile.id, "imports always get fresh ids");
+  assert.equal(imported.state.activeProfileId, null);
+
+  const mixed = importProfiles(defaultState(), {
+    profiles: [manualProfile(), { name: "" }, null],
+  });
+  assert.equal(mixed.ok, true);
+  assert.equal(mixed.imported, 1);
+  assert.equal(mixed.skipped, 2);
+
+  assert.deepEqual(importProfiles(defaultState(), "not json"), {
+    ok: false,
+    error: "invalid_import",
+    imported: 0,
+    skipped: 0,
+  });
+  assert.equal(importProfiles(defaultState(), { nope: true }).error, "invalid_import");
+  assert.equal(importProfiles(defaultState(), []).ok, false);
+  assert.equal(
+    importProfiles(defaultState(), Array.from({ length: 101 }, () => manualProfile())).error,
+    "too_many_profiles",
+  );
 });

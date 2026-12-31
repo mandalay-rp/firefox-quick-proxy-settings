@@ -1,4 +1,4 @@
-Switch proxy profiles in one click from the popup
-All profiles on one page: manual HTTP/SOCKS, PAC, system or direct
+Switch proxy profiles in one click and reload the PAC file from the popup
+All profiles on one page: manual HTTP/SOCKS, PAC, system or direct, plus duplicate and export/import
 Flexible profile settings: toolbar badge and color, exceptions and DNS over SOCKS
 Clear first-run guide: how to grant access to private windows
