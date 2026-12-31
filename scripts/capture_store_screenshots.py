@@ -108,7 +108,12 @@ class Runner:
             ],
             stdout=self.log,
             stderr=subprocess.STDOUT,
-            env={**os.environ, "LANG": f"{self.locale_tag}.UTF-8", "LC_ALL": f"{self.locale_tag}.UTF-8"},
+            env={
+                **os.environ,
+                "LANG": f"{self.locale_tag}.UTF-8",
+                "LC_ALL": f"{self.locale_tag}.UTF-8",
+                "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1",
+            },
         )
         self.mn = Marionette(self.port)
         self.mn.call("WebDriver:NewSession", {"capabilities": {}})

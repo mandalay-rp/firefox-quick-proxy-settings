@@ -185,6 +185,7 @@ def main():
                 ],
                 stdout=log,
                 stderr=subprocess.STDOUT,
+                env={**os.environ, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"},
             )
         finally:
             log.close()
